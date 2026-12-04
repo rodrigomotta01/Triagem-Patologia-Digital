@@ -1,111 +1,146 @@
 """
-create_sample_dataset.py — Gera um subconjunto de amostras sintéticas no formato Kather
-para demonstração, testes locais imediatos e validação da CLI.
+create_sample_dataset.py — Gera um mini-pacote sintético no formato EXATO do PathoShift-CRC
+(9 classes ADI..TUM, TIFF 224x224, manifests/{train,validation,robustness,labels}.csv)
+para testes unitários e validação rápida sem depender dos 1,62 GB reais.
 """
 
+import argparse
+import csv
 from pathlib import Path
+import shutil
 import numpy as np
 from PIL import Image
 
-CLASSES = [
-    "01_TUMOR",
-    "02_STROMA",
-    "03_COMPLEX",
-    "04_LYMPHO",
-    "05_DEBRIS",
-    "06_MUCOSA",
-    "07_ADIPOSE",
-    "08_EMPTY"
-]
+CLASSES = ("ADI", "BACK", "DEB", "LYM", "MUC", "MUS", "NORM", "STR", "TUM")
+PERTURBATIONS = (
+    ("brightness_contrast", "brightness=0.15;contrast=1.20"),
+    ("jpeg", "quality=35"),
+    ("gaussian_blur", "sigma=1.2"),
+    ("gaussian_noise", "stddev=12"),
+)
 
 
-def generate_sample_tile(class_name: str, seed: int) -> np.ndarray:
-    """Gera uma imagem sintética de 150x150 com propriedades visuais da classe."""
-    rng = np.random.default_rng(seed)
-    H, W = 150, 150
+def _synth_tile(class_name: str, c_idx: int, rng: np.random.Generator, size: int = 224) -> np.ndarray:
+    """Gera tile sintético 224x224 com assinatura visual distinta por classe."""
+    if class_name == "BACK":
+        return rng.integers(235, 255, size=(size, size, 3), dtype=np.uint8)
 
-    if class_name == "08_EMPTY":
-        # Vidro da lâmina: quase totalmente branco (>230) com leve ruído de iluminação
-        base = rng.integers(235, 255, size=(H, W, 3), dtype=np.uint8)
-        return base
+    if class_name == "ADI":
+        # Vacúolos brancos com finas paredes rosadas
+        arr = rng.integers(230, 250, size=(size, size, 3), dtype=np.uint8)
+        arr[::28, :, :] = [210, 140, 180]
+        arr[:, ::28, :] = [210, 140, 180]
+        return arr
 
-    elif class_name == "07_ADIPOSE":
-        # Tecido adiposo: grandes áreas brancas circulares (gordura) delimitadas por septos rosados
-        img = rng.integers(230, 250, size=(H, W, 3), dtype=np.uint8)
-        # Traça linhas simulando membranas
-        for _ in range(8):
-            y = rng.integers(0, H)
-            img[max(0, y-1):min(H, y+2), :, :] = [180, 100, 160] # rosa/violeta
-        return img
+    # Demais tecidos H&E: combinações distintas de cor base + padrão espacial
+    palettes = {
+        "DEB": (185, 130, 165),
+        "LYM": (110, 65, 165),
+        "MUC": (205, 175, 215),
+        "MUS": (195, 110, 150),
+        "NORM": (165, 105, 175),
+        "STR": (210, 135, 170),
+        "TUM": (135, 75, 160),
+    }
+    base = np.array(palettes.get(class_name, (150, 100, 160)), dtype=np.int16)
+    noise = rng.integers(-22, 23, size=(size, size, 3))
+    arr = np.clip(base + noise, 0, 255).astype(np.uint8)
 
-    elif class_name == "04_LYMPHO":
-        # Linfócitos: alta densidade de núcleos celulares esféricos pequenos e intensamente roxos
-        img = rng.integers(150, 180, size=(H, W, 3), dtype=np.uint8) # fundo rosado
-        # núcleos escuros
-        num_nuclei = rng.integers(80, 120)
-        for _ in range(num_nuclei):
-            cy, cx = rng.integers(5, H-5), rng.integers(5, W-5)
-            img[cy-2:cy+3, cx-2:cx+3] = [80, 30, 110] # roxo escuro basofílico
-        return img
-
-    elif class_name == "01_TUMOR":
-        # Epitélio tumoral: núcleos aglomerados, citoplasma denso, tom roxo/azul predominante
-        base = np.zeros((H, W, 3), dtype=np.uint8)
-        base[:, :, 0] = rng.integers(120, 150, size=(H, W)) # R
-        base[:, :, 1] = rng.integers(40, 80, size=(H, W))   # G
-        base[:, :, 2] = rng.integers(140, 180, size=(H, W)) # B
-        # Textura irregular de células epiteliais
-        for _ in range(40):
-            y, x = rng.integers(0, H-10), rng.integers(0, W-10)
-            base[y:y+8, x:x+8] = [100, 30, 130]
-        return base
-
-    elif class_name == "02_STROMA":
-        # Estroma: colágeno fibroso rosado (eosina alta)
-        base = np.zeros((H, W, 3), dtype=np.uint8)
-        base[:, :, 0] = rng.integers(190, 220, size=(H, W)) # R alto
-        base[:, :, 1] = rng.integers(90, 120, size=(H, W))  # G médio
-        base[:, :, 2] = rng.integers(150, 180, size=(H, W)) # B médio
-        return base
-
-    elif class_name == "06_MUCOSA":
-        # Glândulas organizadas
-        base = np.full((H, W, 3), [170, 80, 160], dtype=np.uint8)
-        # Estrutura glandular elíptica clara no centro
-        yy, xx = np.ogrid[:H, :W]
-        mask = ((yy - 75)**2 / 30**2 + (xx - 75)**2 / 40**2) < 1
-        base[mask] = [220, 200, 225]
-        return base
-
+    # Adiciona textura direcional/celular distinta por classe
+    step = 6 + (c_idx % 5) * 4
+    if c_idx % 2 == 0:
+        arr[::step, :, 0] = np.clip(arr[::step, :, 0].astype(np.int16) - 35, 0, 255).astype(np.uint8)
     else:
-        # COMPLEX / DEBRIS: Mistura heterogênea
-        base = rng.integers(110, 190, size=(H, W, 3), dtype=np.uint8)
-        return base
+        arr[:, ::step, 2] = np.clip(arr[:, ::step, 2].astype(np.int16) + 25, 0, 255).astype(np.uint8)
+    return arr
 
 
-def populate_sample_dataset(
-    target_dir: str = "./data/kather_texture_2016_image_tiles_5000",
-    images_per_class: int = 15
-) -> None:
-    root = Path(target_dir)
-    print(f"[*] Gerando dataset de demonstração em: {root.resolve()}")
+def create_synthetic_pathoshift_package(
+    out_dir: Path,
+    train_per_class: int = 8,
+    val_per_class: int = 4,
+    size: int = 224,
+    seed: int = 42,
+) -> Path:
+    """Cria o mini-pacote PathoShift-CRC completo em `out_dir`."""
+    out_dir = Path(out_dir)
+    if out_dir.exists():
+        shutil.rmtree(out_dir)
 
-    total = 0
-    for c_idx, class_name in enumerate(CLASSES):
-        class_folder = root / class_name
-        class_folder.mkdir(parents=True, exist_ok=True)
+    img_root = out_dir / "NCT-CRC-HE-100K-NONORM"
+    manifests_dir = out_dir / "manifests"
+    manifests_dir.mkdir(parents=True, exist_ok=True)
 
-        for i in range(images_per_class):
-            seed = c_idx * 1000 + i
-            tile = generate_sample_tile(class_name, seed)
-            img = Image.fromarray(tile)
-            file_path = class_folder / f"sample_{i+1:04d}.tif"
-            img.save(file_path)
-            total += 1
+    rng = np.random.default_rng(seed)
+    train_rows = []
+    val_rows = []
+    rob_rows = []
+    label_rows = []
+    rob_seed = 20261113
 
-    print(f"[+] Total de {total} imagens sintéticas geradas com sucesso em {len(CLASSES)} classes!")
+    for c_idx, cls in enumerate(CLASSES):
+        cls_dir = img_root / cls
+        cls_dir.mkdir(parents=True, exist_ok=True)
+
+        for i in range(train_per_class):
+            fname = f"{cls}-TR{i:04d}.tif"
+            rel_path = f"NCT-CRC-HE-100K-NONORM/{cls}/{fname}"
+            img_id = f"{cls}_{cls}-TR{i:04d}"
+            Image.fromarray(_synth_tile(cls, c_idx, rng, size=size)).save(cls_dir / fname)
+            train_rows.append([img_id, rel_path, cls, "train"])
+            label_rows.append([img_id, cls, "train"])
+
+        for j in range(val_per_class):
+            fname = f"{cls}-VA{j:04d}.tif"
+            rel_path = f"NCT-CRC-HE-100K-NONORM/{cls}/{fname}"
+            img_id = f"{cls}_{cls}-VA{j:04d}"
+            Image.fromarray(_synth_tile(cls, c_idx, rng, size=size)).save(cls_dir / fname)
+            val_rows.append([img_id, rel_path, cls, "validation"])
+            label_rows.append([img_id, cls, "validation"])
+
+            pert_name, pert_params = PERTURBATIONS[(c_idx * val_per_class + j) % len(PERTURBATIONS)]
+            rob_rows.append([
+                f"robust_{img_id}",
+                img_id,
+                rel_path,
+                cls,
+                pert_name,
+                pert_params,
+                str(rob_seed),
+            ])
+            rob_seed += 1
+
+    def _write_csv(path: Path, header, rows):
+        with open(path, "w", encoding="utf-8", newline="") as f:
+            w = csv.writer(f, lineterminator="\n")
+            w.writerow(header)
+            w.writerows(rows)
+
+    _write_csv(manifests_dir / "train.csv", ["image_id", "image_path", "label", "split"], train_rows)
+    _write_csv(manifests_dir / "validation.csv", ["image_id", "image_path", "label", "split"], val_rows)
+    _write_csv(
+        manifests_dir / "robustness.csv",
+        ["image_id", "source_image_id", "source_image_path", "label", "perturbation", "parameters", "seed"],
+        rob_rows,
+    )
+    _write_csv(manifests_dir / "labels.csv", ["image_id", "label", "split"], label_rows)
+    return out_dir
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Cria mini-pacote sintético no formato PathoShift-CRC.")
+    parser.add_argument("--output", default="./tests/temp_sample_pathoshift", help="Diretório de saída")
+    parser.add_argument("--train-per-class", type=int, default=8)
+    parser.add_argument("--val-per-class", type=int, default=4)
+    args = parser.parse_args()
+
+    out = create_synthetic_pathoshift_package(
+        Path(args.output),
+        train_per_class=args.train_per_class,
+        val_per_class=args.val_per_class,
+    )
+    print(f"[+] Mini-pacote sintético PathoShift-CRC criado em: {out}")
 
 
 if __name__ == "__main__":
-    populate_sample_dataset()
-
+    main()

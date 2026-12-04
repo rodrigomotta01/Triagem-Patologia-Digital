@@ -1,8 +1,7 @@
 """
-Módulo de modelos de classificação: SVM clássico baseline.
+Módulo de modelos de classificação: SVM clássico e PathoShiftBundle unificado.
 """
 
-from .classical import SVMBaseline
+from .classical import SVMBaseline, PathoShiftBundle
 
-__all__ = ["SVMBaseline"]
-
+__all__ = ["SVMBaseline", "PathoShiftBundle"]

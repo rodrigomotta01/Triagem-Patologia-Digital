@@ -1,0 +1,38 @@
+seed: 42
+experiment_name: e4q_proposal_quality
+output_dir: ./outputs
+models_dir: ./models
+data:
+  dataset_dir: ./data/pathoshift-crc
+  train_csv: manifests/train.csv
+  validation_csv: manifests/validation.csv
+  robustness_csv: manifests/robustness.csv
+  labels_csv: manifests/labels.csv
+  image_size: 224
+  classes: [ADI, BACK, DEB, LYM, MUC, MUS, NORM, STR, TUM]
+preprocess:
+  color_norm_method: reinhard_tissue_aware
+  reinhard_ref_samples: 200
+  reinhard_min_scale: 0.5
+  reinhard_max_scale: 2.0
+  denoise_method: bilateral
+  bilateral_d: 5
+  bilateral_sigma_color: 35.0
+  bilateral_sigma_space: 35.0
+  background_threshold: 0.85
+  blur_threshold: 100.0
+features:
+  hsv_bins: 32
+  fix_hue_range: true
+  lbp_radius: 3
+  lbp_n_points: 24
+  lbp_bins: 26
+  include_quality_features: true
+  include_lab_stats: false
+model:
+  svm_C: 1.0
+  svm_kernel: rbf
+  svm_gamma: scale
+runtime:
+  n_jobs: 4
+  max_inference_seconds: 600

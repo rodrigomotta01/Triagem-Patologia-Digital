@@ -1,0 +1,128 @@
+{
+  "ADI": {
+    "train_count": 1000,
+    "sample_size": 150,
+    "white_ratio_mean": 0.8487,
+    "white_ratio_std": 0.1365,
+    "pct_flagged_background_85": 65.33,
+    "focus_var_median": 172.34,
+    "noise_sigma_median": 0.62,
+    "mean_rgb": [
+      235.3,
+      229.6,
+      234.8
+    ]
+  },
+  "BACK": {
+    "train_count": 1000,
+    "sample_size": 150,
+    "white_ratio_mean": 0.9675,
+    "white_ratio_std": 0.1253,
+    "pct_flagged_background_85": 94.67,
+    "focus_var_median": 4.24,
+    "noise_sigma_median": 0.118,
+    "mean_rgb": [
+      238.8,
+      238.6,
+      239.0
+    ]
+  },
+  "DEB": {
+    "train_count": 1000,
+    "sample_size": 150,
+    "white_ratio_mean": 0.1188,
+    "white_ratio_std": 0.1837,
+    "pct_flagged_background_85": 0.67,
+    "focus_var_median": 860.86,
+    "noise_sigma_median": 2.431,
+    "mean_rgb": [
+      186.9,
+      123.5,
+      161.7
+    ]
+  },
+  "LYM": {
+    "train_count": 1000,
+    "sample_size": 150,
+    "white_ratio_mean": 0.0495,
+    "white_ratio_std": 0.0597,
+    "pct_flagged_background_85": 0.0,
+    "focus_var_median": 829.98,
+    "noise_sigma_median": 1.739,
+    "mean_rgb": [
+      109.5,
+      72.8,
+      110.0
+    ]
+  },
+  "MUC": {
+    "train_count": 1000,
+    "sample_size": 150,
+    "white_ratio_mean": 0.2189,
+    "white_ratio_std": 0.1893,
+    "pct_flagged_background_85": 0.0,
+    "focus_var_median": 488.12,
+    "noise_sigma_median": 1.706,
+    "mean_rgb": [
+      199.9,
+      170.4,
+      199.2
+    ]
+  },
+  "MUS": {
+    "train_count": 1000,
+    "sample_size": 150,
+    "white_ratio_mean": 0.1157,
+    "white_ratio_std": 0.157,
+    "pct_flagged_background_85": 0.0,
+    "focus_var_median": 580.49,
+    "noise_sigma_median": 1.883,
+    "mean_rgb": [
+      204.4,
+      138.1,
+      180.1
+    ]
+  },
+  "NORM": {
+    "train_count": 1000,
+    "sample_size": 150,
+    "white_ratio_mean": 0.1156,
+    "white_ratio_std": 0.1239,
+    "pct_flagged_background_85": 0.0,
+    "focus_var_median": 718.49,
+    "noise_sigma_median": 2.103,
+    "mean_rgb": [
+      160.5,
+      118.8,
+      156.8
+    ]
+  },
+  "STR": {
+    "train_count": 1000,
+    "sample_size": 150,
+    "white_ratio_mean": 0.0928,
+    "white_ratio_std": 0.0868,
+    "pct_flagged_background_85": 0.0,
+    "focus_var_median": 842.47,
+    "noise_sigma_median": 2.384,
+    "mean_rgb": [
+      194.4,
+      141.3,
+      176.5
+    ]
+  },
+  "TUM": {
+    "train_count": 1000,
+    "sample_size": 150,
+    "white_ratio_mean": 0.1154,
+    "white_ratio_std": 0.102,
+    "pct_flagged_background_85": 0.0,
+    "focus_var_median": 1280.09,
+    "noise_sigma_median": 2.975,
+    "mean_rgb": [
+      168.7,
+      126.2,
+      168.8
+    ]
+  }
+}

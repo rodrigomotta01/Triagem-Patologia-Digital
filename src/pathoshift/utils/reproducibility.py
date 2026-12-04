@@ -1,63 +1,120 @@
 """
-reproducibility.py — Garante que experimentos sejam 100% reproduzíveis.
-
-POR QUE FIXAR SEEDS?
-Muitas operações computacionais utilizam números pseudoaleatórios (particionamento estratificado,
-inicialização de otimizadores, embaralhamento). Sem semente fixa, repetições do script gerariam
-resultados ligeiramente diferentes, prejudicando a comparabilidade rigorosa de hipóteses.
-
-POR QUE REGISTRAR INFORMAÇÕES DE AMBIENTE?
-Mudanças em versões de bibliotecas (scikit-learn, OpenCV) podem alterar detalhes de implementação
-de algoritmos. O enunciado exige registrar ambiente, seeds e configurações.
+reproducibility.py — Reprodutibilidade, inventário de hardware/ambiente e verificação de congelamento.
 """
 
-import random
-import sys
+import hashlib
+import os
 import platform
+import random
+import subprocess
+import sys
 from datetime import datetime
-from typing import Dict, Any
+from pathlib import Path
+from typing import Any, Dict, Optional, Union
 import numpy as np
 
 
 def set_seed(seed: int = 42) -> None:
-    """
-    Fixa todas as sementes de aleatoriedade nos módulos relevantes.
-    
-    Args:
-        seed: Inteiro para a semente pseudoaleatória.
-    """
-    random.seed(seed)
-    np.random.seed(seed)
+    """Fixa todas as sementes de aleatoriedade relevantes."""
+    os.environ["PYTHONHASHSEED"] = str(int(seed))
+    random.seed(int(seed))
+    np.random.seed(int(seed))
+
+
+def _detect_cpu_model() -> str:
+    """Obtém modelo de CPU em Linux/Android/macOS/Windows sem dependências externas."""
+    cpuinfo = Path("/proc/cpuinfo")
+    if cpuinfo.exists():
+        try:
+            text = cpuinfo.read_text(encoding="utf-8", errors="ignore")
+            for key in ("model name", "Hardware", "Processor"):
+                for line in text.splitlines():
+                    if line.lower().startswith(key.lower()) and ":" in line:
+                        val = line.split(":", 1)[1].strip()
+                        if val:
+                            return val
+        except Exception:
+            pass
+    proc = platform.processor() or platform.machine()
+    return proc or "unknown"
+
+
+def _detect_ram_gb() -> Optional[float]:
+    """Obtém memória RAM total em GiB de forma portável."""
+    meminfo = Path("/proc/meminfo")
+    if meminfo.exists():
+        try:
+            for line in meminfo.read_text(encoding="utf-8", errors="ignore").splitlines():
+                if line.startswith("MemTotal:"):
+                    kb = int(line.split()[1])
+                    return round(kb / (1024.0 * 1024.0), 2)
+        except Exception:
+            pass
+    try:
+        pages = os.sysconf("SC_PHYS_PAGES")
+        page_size = os.sysconf("SC_PAGE_SIZE")
+        return round((pages * page_size) / (1024.0 ** 3), 2)
+    except Exception:
+        return None
 
 
 def get_environment_info() -> Dict[str, Any]:
     """
-    Captura e retorna um dicionário contendo versões do SO, Python e principais pacotes.
+    Captura versões do SO, Python, hardware (CPU/RAM/GPU) e bibliotecas científicas
+    conforme exigido na Seção 11.4 do enunciado.
     """
     info: Dict[str, Any] = {
         "timestamp": datetime.now().isoformat(),
-        "python_version": sys.version,
+        "python_version": sys.version.split()[0],
         "platform": platform.platform(),
+        "architecture": platform.machine(),
+        "cpu_count": os.cpu_count() or 1,
+        "cpu_model": _detect_cpu_model(),
+        "ram_total_gb": _detect_ram_gb(),
+        "gpu_available": False,
+        "gpu_used": False,
+        "execution_mode": "CPU-only",
         "numpy_version": np.__version__,
     }
 
-    try:
-        import sklearn
-        info["sklearn_version"] = sklearn.__version__
-    except ImportError:
-        info["sklearn_version"] = "not_installed"
-
-    try:
-        import cv2
-        info["opencv_version"] = cv2.__version__
-    except ImportError:
-        info["opencv_version"] = "not_installed"
-
-    try:
-        import skimage
-        info["skimage_version"] = skimage.__version__
-    except ImportError:
-        info["skimage_version"] = "not_installed"
+    pkg_map = {
+        "sklearn_version": "sklearn",
+        "opencv_version": "cv2",
+        "skimage_version": "skimage",
+        "scipy_version": "scipy",
+        "pillow_version": "PIL",
+        "pandas_version": "pandas",
+        "joblib_version": "joblib",
+    }
+    for key, mod_name in pkg_map.items():
+        try:
+            mod = __import__(mod_name)
+            info[key] = getattr(mod, "__version__", "installed")
+        except ImportError:
+            info[key] = "not_installed"
 
     return info
 
+
+def sha256_file(path: Union[str, Path]) -> str:
+    """Calcula hash SHA-256 de um arquivo para auditoria de congelamento."""
+    h = hashlib.sha256()
+    with open(path, "rb") as f:
+        for chunk in iter(lambda: f.read(1 << 20), b""):
+            h.update(chunk)
+    return h.hexdigest()
+
+
+def get_git_commit(repo_dir: Union[str, Path] = ".") -> str:
+    """Retorna o hash do commit Git atual (ou 'unknown' fora de repositório Git)."""
+    try:
+        res = subprocess.run(
+            ["git", "-C", str(repo_dir), "rev-parse", "HEAD"],
+            capture_output=True,
+            text=True,
+            timeout=5,
+            check=True,
+        )
+        return res.stdout.strip()
+    except Exception:
+        return "unknown"

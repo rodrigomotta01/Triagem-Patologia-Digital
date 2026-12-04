@@ -1,57 +1,53 @@
 """
 extractor.py — Extração de características (features) artesanais para classificação clássica.
 
-POR QUE EXTRAÇÃO DE FEATURES MANUAIS?
-Em vez de depender de uma rede neural 'caixa-preta', o processamento clássico de imagens
-extrai descritores matemáticos interpretáveis diretamente dos pixels. Isso nos permite entender
-e justificar cientificamente cada parâmetro durante a defesa acadêmica.
-
-COMPOSIÇÃO DO VETOR DE FEATURES (129 DIMENSÕES):
+COMPOSIÇÃO DO VETOR DE FEATURES BASE (129 DIMENSÕES):
 1. HISTOGRAMA DE COR HSV (96 valores):
-   - Converte de RGB para HSV (Hue, Saturation, Value).
-   - O canal Hue (Matiz) mapeia o comprimento de onda da cor (roxo basofílico da Hematoxilina,
-     rosa eosinofílico da Eosina).
-   - O canal Saturation (Saturação) discrimina tecido denso de áreas claras/transparentes.
-   - O canal Value (Brilho) mede a transmitância da luz microscópica.
-   - 32 bins por canal * 3 canais = 96 dimensões (normalizadas por soma unitária).
-
-2. TEXTURA POR LOCAL BINARY PATTERN - LBP (26 valores):
-   - Avalia a microtextura e arranjo celular comparando a intensidade de cada pixel central
-     com seus P vizinhos dispostos em um raio R (R=3, P=24).
-   - Utiliza padrões uniformes (method='uniform'), agrupando rotações e reduzindo ruído.
-   - Histograma de 26 bins normalizado.
-
+   - Canal H (Hue): intervalo completo normalizado [0, 1] (equivalente a [0, 180] no OpenCV
+     quando `fix_hue_range=True`, eliminando os ~30% de bins vazios da Etapa 1).
+   - Canais S e V: intervalo completo [0, 1].
+2. TEXTURA POR LOCAL BINARY PATTERN — LBP UNIFORME (26 valores):
+   - R=3, P=24, method='uniform', histograma normalizado de 26 bins.
 3. ESTATÍSTICAS GLOBAIS E ENTROPIA (7 valores):
    - Média e desvio padrão para cada canal R, G, B (6 valores).
-   - Entropia de Shannon da imagem em escala de cinza (1 valor):
-     H = -sum(p(x) * log2(p(x)))
-     Mede a complexidade/desordem do arranjo tecidual.
+   - Entropia de Shannon da imagem em escala de cinza (1 valor).
+
+Todas as funções aceitam EXCLUSIVAMENTE `np.ndarray` de pixels.
 """
 
 from typing import Optional
 import numpy as np
-import cv2
 from skimage.feature import local_binary_pattern
 from scipy.stats import entropy
 
+from pathoshift.config import FeatureConfig
+from pathoshift.preprocessing.quality import extract_quality_vector
+from pathoshift.utils.image_ops import rgb_to_gray_u8, rgb_to_hsv_f32, rgb_to_lab_f32
 
-def extract_color_histogram(image: np.ndarray, bins: int = 32) -> np.ndarray:
-    """
-    Extrai o histograma de cores no espaço HSV.
-    
-    Args:
-        image: Array RGB uint8 (H, W, 3).
-        bins: Quantidade de intervalos por canal.
 
-    Returns:
-        Vetor 1D concatenado de tamanho (3 * bins).
+def extract_color_histogram(
+    image: np.ndarray,
+    bins: int = 32,
+    fix_hue_range: bool = True,
+) -> np.ndarray:
     """
-    hsv = cv2.cvtColor(image, cv2.COLOR_RGB2HSV)
+    Extrai o histograma de cores no espaço HSV (3 * bins dimensões, normalizado L1).
+
+    Quando `fix_hue_range=True`, usa todo o espectro [0, 1] para Hue (equivalente ao
+    [0, 180] corrigido). Quando `fix_hue_range=False`, emula o intervalo [0, 256/180]
+    da Etapa 1 onde ~30% dos bins superiores do Hue ficavam vazios.
+    """
+    hsv = rgb_to_hsv_f32(image)
     features = []
 
     for channel in range(3):
-        hist = cv2.calcHist([hsv], [channel], None, [bins], [0, 256]).flatten()
-        # Normalização L1 (probabilidade)
+        if channel == 0 and not fix_hue_range:
+            # Emula o bug legado da Etapa 1: Hue em [0, 180) fatiado em [0, 256)
+            data = hsv[:, :, 0] * 180.0
+            hist, _ = np.histogram(data.ravel(), bins=bins, range=(0.0, 256.0))
+        else:
+            hist, _ = np.histogram(hsv[:, :, channel].ravel(), bins=bins, range=(0.0, 1.0))
+        hist = hist.astype(np.float32)
         hist_sum = hist.sum()
         if hist_sum > 0:
             hist = hist / hist_sum
@@ -64,73 +60,76 @@ def extract_lbp_features(
     image: np.ndarray,
     radius: int = 3,
     n_points: int = 24,
-    bins: int = 26
+    bins: int = 26,
 ) -> np.ndarray:
-    """
-    Extrai descritores de microtextura utilizando Local Binary Pattern (LBP uniforme).
-
-    Args:
-        image: Array RGB uint8.
-        radius: Raio da vizinhança circular.
-        n_points: Número de pontos amostrados no círculo.
-        bins: Bins do histograma LBP (para uniforme, tipicamente n_points + 2).
-
-    Returns:
-        Histograma 1D normalizado com densidade de probabilidade.
-    """
-    gray = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
+    """Extrai descritores de microtextura utilizando Local Binary Pattern (LBP uniforme)."""
+    gray = rgb_to_gray_u8(image)
     lbp = local_binary_pattern(gray, P=n_points, R=radius, method="uniform")
 
-    # Padrões uniformes geram valores de 0 até (n_points + 1)
     hist, _ = np.histogram(
         lbp.ravel(),
         bins=bins,
         range=(0, n_points + 2),
-        density=True
+        density=True,
     )
     return hist.astype(np.float32)
 
 
 def extract_global_stats(image: np.ndarray) -> np.ndarray:
-    """
-    Calcula médias, desvios padrões por canal de cor e a entropia de Shannon de intensidade.
-
-    Returns:
-        Array 1D com 7 elementos numéricos.
-    """
+    """Calcula médias, desvios padrões por canal RGB (6) e entropia de Shannon em cinza (1)."""
     stats = []
-
-    # 1. Média e Desvio Padrão RGB (6 valores)
     for c in range(3):
         channel_data = image[:, :, c].astype(np.float32)
         stats.append(float(channel_data.mean()))
         stats.append(float(channel_data.std()))
 
-    # 2. Entropia de Shannon em escala de cinza (1 valor)
-    gray = cv2.cvtColor(image, cv2.COLOR_RGB2GRAY)
+    gray = rgb_to_gray_u8(image)
     hist_gray, _ = np.histogram(gray, bins=256, range=(0, 256), density=True)
-    # Adiciona epsilon para evitar log(0)
     shannon_entropy = float(entropy(hist_gray + 1e-12, base=2))
     stats.append(shannon_entropy)
 
     return np.array(stats, dtype=np.float32)
 
 
+def extract_lab_stats(image: np.ndarray) -> np.ndarray:
+    """Calcula média e desvio padrão dos 3 canais no espaço CIELAB (6 valores)."""
+    lab = rgb_to_lab_f32(image)
+    stats = []
+    for c in range(3):
+        stats.append(float(lab[:, :, c].mean()))
+        stats.append(float(lab[:, :, c].std()))
+    return np.array(stats, dtype=np.float32)
+
+
 def extract_all_features(
     image: np.ndarray,
+    cfg: Optional[FeatureConfig] = None,
     hsv_bins: int = 32,
+    fix_hue_range: bool = True,
     lbp_radius: int = 3,
     lbp_n_points: int = 24,
-    lbp_bins: int = 26
+    lbp_bins: int = 26,
+    include_quality_features: bool = False,
+    include_lab_stats: bool = False,
 ) -> np.ndarray:
-    """
-    Gera o vetor completo unificado de 129 características para a imagem.
-    """
-    f_color = extract_color_histogram(image, bins=hsv_bins)
-    f_texture = extract_lbp_features(
-        image, radius=lbp_radius, n_points=lbp_n_points, bins=lbp_bins
-    )
-    f_stats = extract_global_stats(image)
+    """Gera o vetor completo de características para uma imagem RGB uint8."""
+    if cfg is not None:
+        hsv_bins = cfg.hsv_bins
+        fix_hue_range = cfg.fix_hue_range
+        lbp_radius = cfg.lbp_radius
+        lbp_n_points = cfg.lbp_n_points
+        lbp_bins = cfg.lbp_bins
+        include_quality_features = cfg.include_quality_features
+        include_lab_stats = cfg.include_lab_stats
 
-    return np.concatenate([f_color, f_texture, f_stats]).astype(np.float32)
+    parts = [
+        extract_color_histogram(image, bins=hsv_bins, fix_hue_range=fix_hue_range),
+        extract_lbp_features(image, radius=lbp_radius, n_points=lbp_n_points, bins=lbp_bins),
+        extract_global_stats(image),
+    ]
+    if include_quality_features:
+        parts.append(extract_quality_vector(image))
+    if include_lab_stats:
+        parts.append(extract_lab_stats(image))
 
+    return np.concatenate(parts).astype(np.float32)

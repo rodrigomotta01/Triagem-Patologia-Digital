@@ -1,14 +1,30 @@
 """
-Módulo de manipulação de dados: validação de integridade, carregamento e manifesto JSONL.
+Módulo de manipulação de dados somente leitura, streaming e perturbações determinísticas.
 """
 
-from .loader import validate_dataset, load_images_and_labels, split_dataset
-from .manifest import generate_manifest
+from .loader import (
+    TrainRecord,
+    InferenceRecord,
+    read_image_rgb,
+    load_train_manifest,
+    load_inference_manifest,
+    load_evaluation_ground_truth,
+    load_pixel_array_for_record,
+    iter_manifest_images,
+    validate_official_package,
+)
+from .perturbations import parse_parameters, apply_deterministic_perturbation
 
 __all__ = [
-    "validate_dataset",
-    "load_images_and_labels",
-    "split_dataset",
-    "generate_manifest"
+    "TrainRecord",
+    "InferenceRecord",
+    "read_image_rgb",
+    "load_train_manifest",
+    "load_inference_manifest",
+    "load_evaluation_ground_truth",
+    "load_pixel_array_for_record",
+    "iter_manifest_images",
+    "validate_official_package",
+    "parse_parameters",
+    "apply_deterministic_perturbation",
 ]
-

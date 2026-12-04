@@ -40,9 +40,11 @@ data/*
 !data/.gitkeep
 tests/temp_*
 
-# Modelos binários pesados e predições intermediárias
+# Modelos binários pesados, zips de entrega e predições intermediárias
 outputs/*.joblib
+models/*.joblib
 outputs/predictions.jsonl
+*.zip
 
 # IDEs e Sistema Operacional
 .vscode/

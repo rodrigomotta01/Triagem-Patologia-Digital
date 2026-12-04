@@ -1,7 +1,5 @@
 """
-PathoShift: Pipeline de Triagem Robusta em Patologia Digital.
-Entrega 1: Pathology Image Pipeline.
+PathoShift-CRC (2026/2): Pipeline de Triagem Robusta em Patologia Digital.
 """
 
-__version__ = "0.1.0"
-
+__version__ = "2.0.0"
