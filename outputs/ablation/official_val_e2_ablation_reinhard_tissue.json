@@ -1,0 +1,162 @@
+{
+  "samples": 2250,
+  "accuracy": 0.9137777777777778,
+  "f1_macro": 0.9138940403580365,
+  "by_class": {
+    "ADI": {
+      "precision": 0.9801587301587301,
+      "recall": 0.988,
+      "f1": 0.9840637450199202,
+      "support": 250
+    },
+    "BACK": {
+      "precision": 0.9762845849802372,
+      "recall": 0.988,
+      "f1": 0.9821073558648111,
+      "support": 250
+    },
+    "DEB": {
+      "precision": 0.9139344262295082,
+      "recall": 0.892,
+      "f1": 0.9028340080971659,
+      "support": 250
+    },
+    "LYM": {
+      "precision": 0.964,
+      "recall": 0.964,
+      "f1": 0.964,
+      "support": 250
+    },
+    "MUC": {
+      "precision": 0.9205020920502092,
+      "recall": 0.88,
+      "f1": 0.899795501022495,
+      "support": 250
+    },
+    "MUS": {
+      "precision": 0.9132231404958677,
+      "recall": 0.884,
+      "f1": 0.8983739837398375,
+      "support": 250
+    },
+    "NORM": {
+      "precision": 0.8875502008032129,
+      "recall": 0.884,
+      "f1": 0.8857715430861725,
+      "support": 250
+    },
+    "STR": {
+      "precision": 0.823076923076923,
+      "recall": 0.856,
+      "f1": 0.8392156862745097,
+      "support": 250
+    },
+    "TUM": {
+      "precision": 0.8505747126436781,
+      "recall": 0.888,
+      "f1": 0.8688845401174168,
+      "support": 250
+    }
+  },
+  "confusion_matrix": {
+    "ADI": {
+      "ADI": 247,
+      "BACK": 1,
+      "DEB": 0,
+      "LYM": 0,
+      "MUC": 2,
+      "MUS": 0,
+      "NORM": 0,
+      "STR": 0,
+      "TUM": 0
+    },
+    "BACK": {
+      "ADI": 2,
+      "BACK": 247,
+      "DEB": 0,
+      "LYM": 0,
+      "MUC": 1,
+      "MUS": 0,
+      "NORM": 0,
+      "STR": 0,
+      "TUM": 0
+    },
+    "DEB": {
+      "ADI": 0,
+      "BACK": 1,
+      "DEB": 223,
+      "LYM": 2,
+      "MUC": 2,
+      "MUS": 3,
+      "NORM": 1,
+      "STR": 7,
+      "TUM": 11
+    },
+    "LYM": {
+      "ADI": 0,
+      "BACK": 1,
+      "DEB": 0,
+      "LYM": 241,
+      "MUC": 0,
+      "MUS": 0,
+      "NORM": 2,
+      "STR": 0,
+      "TUM": 6
+    },
+    "MUC": {
+      "ADI": 1,
+      "BACK": 1,
+      "DEB": 0,
+      "LYM": 0,
+      "MUC": 220,
+      "MUS": 1,
+      "NORM": 11,
+      "STR": 14,
+      "TUM": 2
+    },
+    "MUS": {
+      "ADI": 1,
+      "BACK": 2,
+      "DEB": 6,
+      "LYM": 0,
+      "MUC": 0,
+      "MUS": 221,
+      "NORM": 0,
+      "STR": 17,
+      "TUM": 3
+    },
+    "NORM": {
+      "ADI": 1,
+      "BACK": 0,
+      "DEB": 2,
+      "LYM": 4,
+      "MUC": 8,
+      "MUS": 0,
+      "NORM": 221,
+      "STR": 3,
+      "TUM": 11
+    },
+    "STR": {
+      "ADI": 0,
+      "BACK": 0,
+      "DEB": 8,
+      "LYM": 0,
+      "MUC": 5,
+      "MUS": 12,
+      "NORM": 5,
+      "STR": 214,
+      "TUM": 6
+    },
+    "TUM": {
+      "ADI": 0,
+      "BACK": 0,
+      "DEB": 5,
+      "LYM": 3,
+      "MUC": 1,
+      "MUS": 5,
+      "NORM": 9,
+      "STR": 5,
+      "TUM": 222
+    }
+  }
+}
