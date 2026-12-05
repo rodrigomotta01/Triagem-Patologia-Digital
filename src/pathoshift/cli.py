@@ -72,6 +72,7 @@ from pathoshift.utils.timing import ExecutionTimer
 
 _WORKER_PREPROCESSOR: Optional[ImagePreprocessor] = None
 _WORKER_FEAT_CFG: Any = None
+UnionRecord = Any
 
 
 def _init_feature_worker(preprocessor: ImagePreprocessor, feat_cfg: Any) -> None:
@@ -90,9 +91,6 @@ def _extract_record_worker(item: Tuple[UnionRecord, bool]) -> np.ndarray:
     assert _WORKER_PREPROCESSOR is not None
     processed = _WORKER_PREPROCESSOR.transform(pixels)
     return extract_all_features(processed, cfg=_WORKER_FEAT_CFG)
-
-
-UnionRecord = Any
 
 
 def extract_features_streaming(
