@@ -40,9 +40,8 @@ data/*
 !data/.gitkeep
 tests/temp_*
 
-# Modelos binários pesados, zips de entrega e predições intermediárias
+# Zips de entrega e predições intermediárias (models/*.joblib versionados para reprodução sem retreino)
 outputs/*.joblib
-models/*.joblib
 outputs/predictions.jsonl
 *.zip
 
