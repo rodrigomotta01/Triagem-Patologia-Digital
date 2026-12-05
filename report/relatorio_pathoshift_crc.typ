@@ -8,7 +8,7 @@
   margin: (top: 1.75cm, bottom: 1.75cm, left: 1.8cm, right: 1.8cm),
   numbering: "1 / 1",
   footer: context [
-    #set text(size: 7.5pt, fill: luma(105))
+    #set text(size: 8.5pt, fill: luma(35), weight: "medium")
     PathoShift Mini Challenge (`PathoShift-CRC`) — Processamento de Imagens 2026/2 (UFRRJ)
     #h(1fr)
     Página #counter(page).display("1 / 1", both: true)
@@ -51,9 +51,9 @@
 
 = Objetivo e Pergunta de Investigação
 
-Lâminas de biópsia coradas com hematoxilina e eosina (H&E) variam bastante entre laboratórios e scanners: a iluminação muda, o corante pode ficar mais claro ou mais escuro, o foco pode oscilar e a compressão de arquivos introduz blocos artificiais. Um sistema de triagem útil precisa continuar estável mesmo quando a imagem perde qualidade.
+Na patologia digital, imagens microscópicas (#emph[tiles]) coradas com hematoxilina e eosina (H&E) apresentam ampla variabilidade entre laboratórios e equipamentos de digitalização, com alterações de cor, iluminação, foco, ruído e compressão que comprometem a estabilidade de classificadores treinados apenas em amostras limpas.
 
-O objetivo deste trabalho é adaptar, corrigir e avaliar nosso pipeline clássico de Processamento Digital de Imagens (PDI) no protocolo do *PathoShift Mini Challenge* (`PathoShift-CRC`), respondendo à seguinte *Pergunta de Investigação*:
+Conforme proposto pelo #emph[PathoShift Mini Challenge] (`PathoShift-CRC`), o *objetivo geral* deste trabalho é implementar e avaliar, de maneira reproduzível e estritamente experimental (sem finalidade de diagnóstico clínico), um pipeline completo de Processamento Digital de Imagens (PDI) e classificação sobre recortes histopatológicos individuais (`224×224`). Partindo de um classificador baseline clássico reproduzível, investigamos se escolhas fundamentadas de pré-processamento aumentam a robustez da solução frente a degradações controladas, respondendo à seguinte *Pergunta de Investigação*:
 
 #quote(block: true)[
   *"Mantendo um classificador clássico fixo (`HSV + LBP + Estatísticas + SVM RBF`), combinar um filtro bilateral leve com a normalização de cor Reinhard com proteção de fundo (`tissue-aware`) reduz a queda de F1-macro sob perturbações de brilho/contraste, ruído, desfoque e JPEG em comparação ao modelo sem pré-processamento (`E0`) e ao Reinhard simples da Etapa 1 (`E1`)?"*
@@ -90,7 +90,7 @@ Para evitar qualquer vazamento, a Análise Exploratória (EDA) foi feita *soment
 
 = Aproveitamento da Etapa 1 e Melhorias Realizadas
 
-Aproveitamos integralmente a estrutura modular da Etapa 1 (`Triagem-Patologia-Digital`, originalmente feita sobre o dataset Kather de 8 classes `150×150`), evoluindo o código na branch `v2-pathoshift-crc`. Ao revisar o código anterior, realizamos *seis evoluções e correções principais*:
+Aproveitamos integralmente a estrutura modular da Etapa 1. Ao revisar o código anterior, realizamos *seis evoluções e correções principais*:
 1. *Substituição do dataset provisório (#emph[placeholder]) pelo pacote oficial:* na Etapa 1, como o pacote oficial ainda não estava disponível, o pipeline utilizou como substituto provisório o dataset #emph[Kather Colorectal Histology] (2016), com 5.000 imagens `150×150` em 8 classes e sem partição de robustez. Nesta entrega, migramos integralmente para o conjunto oficial `PathoShift-CRC` (11.250 imagens `224×224` em 9 classes), seguindo os manifestos oficiais de treino, validação e robustez e o script avaliador da disciplina.
 2. *De um único algoritmo de PDI para múltiplas técnicas com ablação:* na Etapa 1, o pré-processamento executava apenas um único algoritmo (a normalização de cor Reinhard simples), sem filtragem espacial nem comparação sob perturbações. Agora, expandimos o pipeline para implementar e comparar múltiplas operações de PDI — filtro bilateral preservador de bordas, Reinhard #emph[tissue-aware] e CLAHE — em sete experimentos controlados (`E0`–`E5`), mantendo o extrator e o SVM fixos para isolar o ganho real de cada técnica.
 3. *Referência inadequada na normalização de cor:* o método antigo ajustava a cor padrão usando apenas a *primeira imagem* do treino (`images[0]`). Como a lista vem em ordem alfabética, essa primeira imagem pertence à classe `ADI` (quase toda branca!). Como resultado, o Reinhard antigo (`E1`) desbotava tecidos densos (`TUM`, `LYM`) e criava ruído colorido sobre o vidro vazio (`BACK`), como mostra a Figura 3.
@@ -102,7 +102,7 @@ Aproveitamos integralmente a estrutura modular da Etapa 1 (`Triagem-Patologia-Di
 
 == Proposta de Pré-processamento (`E4`)
 Nossa proposta principal — definida *antes* de qualquer teste — combina duas operações clássicas, simples e complementares, aplicadas sempre na mesma ordem sobre os pixels RGB da imagem:
-1. *Filtro Bilateral Leve (limpeza espacial):* reduz o ruído granulado e suaviza os bloquinhos da compressão JPEG usando uma janela compacta (`5×5`). Diferente de um desfoque comum, o filtro bilateral mistura apenas pixels com cores parecidas, mantendo nítidas as bordas dos núcleos celulares. Ele é aplicado *antes* da correção de cor para que o ruído não atrapalhe o cálculo das estatísticas cromáticas.
+1. *Filtro Bilateral Leve (limpeza espacial):* reduz o ruído granulado e suaviza os blocos da compressão JPEG usando uma janela compacta (`5×5`). Diferente de um desfoque comum, o filtro bilateral mistura apenas pixels com cores parecidas, mantendo nítidas as bordas dos núcleos celulares. Ele é aplicado *antes* da correção de cor para que o ruído não atrapalhe o cálculo das estatísticas cromáticas.
 2. *Normalização de Cor Reinhard `tissue-aware` (padronização de cor):* converte a imagem para o espaço de cor CIELAB (que separa luminosidade das tonalidades de cor) e traz sua coloração para um padrão de referência aprendido *somente no treino*:
    - *Referência robusta:* em vez de usar uma única foto, sorteamos 200 imagens do treino (`seed=42`), ignoramos automaticamente imagens quase todas brancas (mais de 85% de pixels claros, checando *apenas os pixels*) e tiramos a *mediana* de brilho e cor;
    - *Proteção de fundo e limite de ganho:* se uma imagem nova tiver 85% ou mais de pixels claros, ela é mantida intacta para não pintar vidro vazio de roxo. Nas demais, o ajuste de contraste é limitado ao intervalo de `0,5×` a `2,0×`, evitando amplificar ruído em áreas lisas.
@@ -252,7 +252,7 @@ Ferramentas de inteligência artificial foram utilizadas como apoio técnico ao 
 
 = Conclusão
 
-Os experimentos respondem *sim* à nossa Pergunta de Investigação: mantendo o classificador clássico fixo (`HSV + LBP + Estatísticas + SVM RBF`), combinar um filtro bilateral leve com a normalização de cor Reinhard `tissue-aware` (`E4`) produziu ganhos expressivos em *todas as 4 perturbações* e em *todas as 9 classes*, elevando o F1-macro em robustez de *0,5648* (`E0`) e *0,6636* (`E1`) para *0,8123* e reduzindo a queda de desempenho em *69,3%*, com inferência rápida em CPU (*142,5 s*) e modelo compacto (*1,62 MiB*). Ao mesmo tempo, a análise de erros apontou com clareza a confusão residual entre gordura clareada e fundo vazio como principal oportunidade de evolução futura.
+Este trabalho cumpriu integralmente o objetivo geral proposto pelo #emph[PathoShift Mini Challenge]: implementamos e avaliamos, em um protocolo reproduzível, auditável e 100% executável em CPU, um pipeline completo de processamento e classificação de #emph[tiles] histopatológicos individuais no conjunto oficial `PathoShift-CRC`, demonstrando como operações clássicas de PDI mitigam degradações realistas de cor, iluminação, foco, ruído e compressão. Em particular, os experimentos respondem *sim* à nossa Pergunta de Investigação: mantendo o classificador clássico fixo (`HSV + LBP + Estatísticas + SVM RBF`), combinar um filtro bilateral leve com a normalização cromática Reinhard `tissue-aware` (`E4`) produziu ganhos consistentes em *todas as 4 perturbações* e em *todas as 9 classes*, elevando o F1-macro sob perturbações de *0,5648* (`E0`) e *0,6636* (`E1`) para *0,8123* (+24,75 pontos percentuais sobre o baseline) e reduzindo a queda de desempenho em *69,3%*, com inferência em *142,5 s* e modelo compacto de *1,62 MiB*. Por fim, a análise de erros evidenciou a confusão residual entre tecido adiposo clareado (`ADI`) e fundo vazio (`BACK`) como principal oportunidade de aprimoramento futuro, reforçando o escopo estritamente experimental e acadêmico dos resultados.
 
 #pagebreak()
 
