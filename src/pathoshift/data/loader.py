@@ -97,11 +97,12 @@ def _read_csv_rows(csv_path: Path) -> Tuple[List[str], List[Dict[str, str]]]:
 
 
 def _resolve_image_path(dataset_dir: Path, rel_path: str) -> Path:
-    """Resolve caminho relativo de imagem sem permitir escape silencioso."""
-    candidate = dataset_dir / rel_path
+    """Resolve caminho relativo de imagem de forma portável (Windows/Linux)."""
+    norm_rel = rel_path.replace("\\", "/")
+    candidate = dataset_dir / norm_rel
     if candidate.exists():
         return candidate
-    p_direct = Path(rel_path)
+    p_direct = Path(norm_rel)
     if p_direct.is_absolute() and p_direct.exists():
         return p_direct
     raise FileNotFoundError(

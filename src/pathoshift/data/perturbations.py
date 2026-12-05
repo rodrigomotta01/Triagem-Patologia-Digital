@@ -72,6 +72,9 @@ def apply_deterministic_perturbation(
     params = parse_parameters(parameters)
     kind = str(perturbation).strip().lower()
 
+    if kind in ("", "none"):
+        return img.copy()
+
     if kind == "brightness_contrast":
         brightness = float(params.get("brightness", 0.0))
         contrast = float(params.get("contrast", 1.0))

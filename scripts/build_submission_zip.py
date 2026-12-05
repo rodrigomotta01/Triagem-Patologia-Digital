@@ -21,7 +21,8 @@ from pathoshift.evaluation.metrics import run_official_evaluator
 
 MAX_BYTES = 500 * 1024 * 1024  # 500 MiB
 
-EXCLUDE_DIRS = {".git", "data", "__pycache__", ".venv", "venv", "env", ".ipynb_checkpoints"}
+ROOT_EXCLUDE_DIRS = {".git", "data", ".venv", "venv", "env"}
+ANY_DEPTH_EXCLUDE_DIRS = {"__pycache__", ".ipynb_checkpoints"}
 EXCLUDE_SUFFIXES = {".pyc", ".pyo", ".zip"}
 
 
@@ -105,14 +106,25 @@ def main() -> None:
             for sub in sorted(p.rglob("*")):
                 if not sub.is_file():
                     continue
-                rel_parts = set(sub.relative_to(repo).parts)
-                if rel_parts & EXCLUDE_DIRS:
+                rel = sub.relative_to(repo)
+                if rel.parts[0] in ROOT_EXCLUDE_DIRS:
+                    continue
+                if set(rel.parts) & ANY_DEPTH_EXCLUDE_DIRS:
                     continue
                 if sub.suffix.lower() in EXCLUDE_SUFFIXES:
                     continue
                 if sub.name.startswith("temp_"):
                     continue
                 files_to_pack.append(sub)
+
+    packed_rels = {str(f.relative_to(repo)).replace("\\", "/") for f in files_to_pack}
+    for critical_src in (
+        "src/pathoshift/data/__init__.py",
+        "src/pathoshift/data/loader.py",
+        "src/pathoshift/data/perturbations.py",
+    ):
+        if critical_src not in packed_rels:
+            raise RuntimeError(f"ERRO CRÍTICO: módulo obrigatório ausente no pacote: {critical_src}")
 
     # Garantia explícita: zero arquivos dentro de data/ e nenhum TIFF do dataset
     for f in files_to_pack:

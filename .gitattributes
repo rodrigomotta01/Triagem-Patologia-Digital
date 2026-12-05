@@ -1,0 +1,20 @@
+# Garante quebras de linha LF idênticas em Windows/Linux/macOS (preserva hashes SHA-256 de configs/*.yaml)
+* text=auto eol=lf
+*.yaml text eol=lf
+*.yml text eol=lf
+*.py text eol=lf
+*.mjs text eol=lf
+*.md text eol=lf
+*.typ text eol=lf
+*.csv text eol=lf
+*.json text eol=lf
+
+# Arquivos binários
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.tif binary
+*.tiff binary
+*.pdf binary
+*.joblib binary
+*.zip binary

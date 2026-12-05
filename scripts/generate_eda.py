@@ -28,7 +28,7 @@ def main() -> None:
     parser = argparse.ArgumentParser(description="Gera EDA somente sobre manifests/train.csv.")
     parser.add_argument("--dataset-dir", default="./data/pathoshift-crc")
     parser.add_argument("--output-dir", default="./outputs")
-    parser.add_argument("--samples-per-class", type=int, default=100, help="Amostras por classe para estatísticas EDA")
+    parser.add_argument("--samples-per-class", type=int, default=150, help="Amostras por classe para estatísticas EDA")
     args = parser.parse_args()
 
     ds_dir = Path(args.dataset_dir)

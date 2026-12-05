@@ -14,7 +14,7 @@ Manual prático passo a passo para instalar, testar, reproduzir a inferência ce
 
 ## 1. Pré-requisitos
 
-- **Python 3.10 ou superior** (testado em Python 3.14.8 — execução **100% CPU-only**, sem necessidade de GPU);
+- **Python 3.11 ou superior** (testado em Python 3.14.8 — execução **100% CPU-only**, sem necessidade de GPU; exigido por `scikit-learn==1.9.1`);
 - **Node.js 18 ou superior** (exigido pelo avaliador oficial `evaluate_pathoshift_crc.mjs`);
 - **Espaço livre em disco:** ~3 GiB (para extrair os 11.250 TIFFs do dataset oficial);
 - **Opcional (apenas se quiser recompilar o PDF do relatório):** `typst` (`0.15+`).

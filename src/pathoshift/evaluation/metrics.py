@@ -252,7 +252,7 @@ def run_official_evaluator(
         "--output",
         str(out_path),
     ]
-    res = subprocess.run(cmd, capture_output=True, text=True)
+    res = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8", errors="replace")
     if res.returncode != 0:
         raise RuntimeError(
             f"Avaliador oficial falhou (exit {res.returncode}):\nSTDOUT: {res.stdout}\nSTDERR: {res.stderr}"

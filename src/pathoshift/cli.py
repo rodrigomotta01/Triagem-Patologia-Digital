@@ -842,6 +842,14 @@ def cmd_validate_official(args: argparse.Namespace) -> None:
 
 
 def main() -> None:
+    for _stream in (sys.stdout, sys.stderr):
+        _reconf = getattr(_stream, "reconfigure", None)
+        if callable(_reconf):
+            try:
+                _reconf(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
     parser = argparse.ArgumentParser(
         prog="pathoshift",
         description="PathoShift-CRC (2026/2): Pipeline de Triagem Robusta em Patologia Digital",
