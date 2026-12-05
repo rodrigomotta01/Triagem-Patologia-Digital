@@ -1,0 +1,43 @@
+{
+  "experiment_name": "e1_etapa1_reinhard_naive",
+  "train_samples": 9000,
+  "feature_dim": 129,
+  "bundle_path": "models/e1_etapa1_reinhard_naive.joblib",
+  "bundle_size_mib": 1.7734,
+  "train_timing": {
+    "etapas_segundos": {
+      "1_carregar_manifesto_treino": 0.4239,
+      "2_fit_preprocessador": 0.0425,
+      "3_extracao_features_treino": 2009.435,
+      "4_treinamento_svm": 44.9557
+    },
+    "etapas_formatado": {
+      "1_carregar_manifesto_treino": "0.42s",
+      "2_fit_preprocessador": "0.04s",
+      "3_extracao_features_treino": "2009.43s",
+      "4_treinamento_svm": "44.96s"
+    },
+    "total_segundos": 2054.8571,
+    "total_formatado": "2054.86s"
+  },
+  "environment": {
+    "timestamp": "2026-12-04T21:24:31.213839",
+    "python_version": "3.14.8",
+    "platform": "Android-17-aarch64-64bit",
+    "architecture": "aarch64",
+    "cpu_count": 8,
+    "cpu_model": "0",
+    "ram_total_gb": 11.18,
+    "gpu_available": false,
+    "gpu_used": false,
+    "execution_mode": "CPU-only",
+    "numpy_version": "2.5.5",
+    "sklearn_version": "1.9.1",
+    "opencv_version": "not_installed",
+    "skimage_version": "0.26.0",
+    "scipy_version": "1.18.1",
+    "pillow_version": "13.0.0",
+    "pandas_version": "3.1.2",
+    "joblib_version": "1.6.0"
+  }
+}

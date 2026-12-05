@@ -1,0 +1,247 @@
+{
+  "frozen_at": "2026-12-04T21:46:54.379313",
+  "git_commit": "e900374f53cf01fb540228c2377e6a0f2e172dc0",
+  "dataset_dir": "data/pathoshift-crc",
+  "baseline_experiment": "e0_baseline_raw",
+  "proposal_experiment": "e4_proposal_full",
+  "note": "Registro criptográfico gerado ANTES de qualquer leitura de manifests/robustness.csv.",
+  "environment": {
+    "timestamp": "2026-12-04T21:46:54.425669",
+    "python_version": "3.14.8",
+    "platform": "Android-17-aarch64-64bit",
+    "architecture": "aarch64",
+    "cpu_count": 8,
+    "cpu_model": "0",
+    "ram_total_gb": 11.18,
+    "gpu_available": false,
+    "gpu_used": false,
+    "execution_mode": "CPU-only",
+    "numpy_version": "2.5.5",
+    "sklearn_version": "1.9.1",
+    "opencv_version": "not_installed",
+    "skimage_version": "0.26.0",
+    "scipy_version": "1.18.1",
+    "pillow_version": "13.0.0",
+    "pandas_version": "3.1.2",
+    "joblib_version": "1.6.0"
+  },
+  "experiments": {
+    "e0_baseline_raw": {
+      "experiment_name": "e0_baseline_raw",
+      "config_path": "configs/e0_baseline_raw.yaml",
+      "config_sha256": "454f170f4de8c90d5c060d4cc9e19e275dfd970af33f064495c5161a6aa5fc0d",
+      "bundle_path": "models/e0_baseline_raw.joblib",
+      "bundle_sha256": "0e0cd090bf3c88dcac0cb367c037a9c25a8a9eda6fbcb9c793eb0c784daa6786",
+      "bundle_size_mib": 1.6261,
+      "train_timing": {
+        "etapas_segundos": {
+          "1_carregar_manifesto_treino": 0.396,
+          "2_fit_preprocessador": 0.0007,
+          "3_extracao_features_treino": 338.358,
+          "4_treinamento_svm": 16.219
+        },
+        "etapas_formatado": {
+          "1_carregar_manifesto_treino": "0.40s",
+          "2_fit_preprocessador": "0.00s",
+          "3_extracao_features_treino": "338.36s",
+          "4_treinamento_svm": "16.22s"
+        },
+        "total_segundos": 354.9736,
+        "total_formatado": "354.97s"
+      },
+      "val_predictions_csv": "outputs/ablation/predictions_validation_e0_baseline_raw.csv",
+      "val_infer_seconds": 88.5474,
+      "validation_metrics": {
+        "samples": 2250,
+        "accuracy": 0.9351111111111111,
+        "f1_macro": 0.9352734284668779
+      }
+    },
+    "e1_etapa1_reinhard_naive": {
+      "experiment_name": "e1_etapa1_reinhard_naive",
+      "config_path": "configs/e1_etapa1_reinhard_naive.yaml",
+      "config_sha256": "6caa7dcfeae35d91766286ed0cd59e33961528c36138de711bdc80be2943b5ef",
+      "bundle_path": "models/e1_etapa1_reinhard_naive.joblib",
+      "bundle_sha256": "e48e56f9b70bc3f16fcf30f27d8bdaf8d9e19707409d675bde1fe6f4d35c31ce",
+      "bundle_size_mib": 1.7734,
+      "train_timing": {
+        "etapas_segundos": {
+          "1_carregar_manifesto_treino": 0.4239,
+          "2_fit_preprocessador": 0.0425,
+          "3_extracao_features_treino": 2009.435,
+          "4_treinamento_svm": 44.9557
+        },
+        "etapas_formatado": {
+          "1_carregar_manifesto_treino": "0.42s",
+          "2_fit_preprocessador": "0.04s",
+          "3_extracao_features_treino": "2009.43s",
+          "4_treinamento_svm": "44.96s"
+        },
+        "total_segundos": 2054.8571,
+        "total_formatado": "2054.86s"
+      },
+      "val_predictions_csv": "outputs/ablation/predictions_validation_e1_etapa1_reinhard_naive.csv",
+      "val_infer_seconds": 145.8568,
+      "validation_metrics": {
+        "samples": 2250,
+        "accuracy": 0.9186666666666666,
+        "f1_macro": 0.9187890734454434
+      }
+    },
+    "e2_ablation_reinhard_tissue": {
+      "experiment_name": "e2_ablation_reinhard_tissue",
+      "config_path": "configs/e2_ablation_reinhard_tissue.yaml",
+      "config_sha256": "5a7cbb408add3e046de2b1b3d1953615f9d3c36a48127428044ed7b2f2a59be5",
+      "bundle_path": "models/e2_ablation_reinhard_tissue.joblib",
+      "bundle_sha256": "7348a49eb78c39f759c10d31a6e5913f80e762fd1d4de499f4109d278811cc55",
+      "bundle_size_mib": 1.7942,
+      "train_timing": {
+        "etapas_segundos": {
+          "1_carregar_manifesto_treino": 0.4888,
+          "2_fit_preprocessador": 12.4797,
+          "3_extracao_features_treino": 1896.386,
+          "4_treinamento_svm": 62.7408
+        },
+        "etapas_formatado": {
+          "1_carregar_manifesto_treino": "0.49s",
+          "2_fit_preprocessador": "12.48s",
+          "3_extracao_features_treino": "1896.39s",
+          "4_treinamento_svm": "62.74s"
+        },
+        "total_segundos": 1972.0953,
+        "total_formatado": "1972.10s"
+      },
+      "val_predictions_csv": "outputs/ablation/predictions_validation_e2_ablation_reinhard_tissue.csv",
+      "val_infer_seconds": 132.4848,
+      "validation_metrics": {
+        "samples": 2250,
+        "accuracy": 0.9137777777777778,
+        "f1_macro": 0.9138940403580365
+      }
+    },
+    "e3_ablation_bilateral": {
+      "experiment_name": "e3_ablation_bilateral",
+      "config_path": "configs/e3_ablation_bilateral.yaml",
+      "config_sha256": "f8a5fab8905b6f69e7856e5b4cfec32791e47e7a402d8cd9662533e8e3f0187f",
+      "bundle_path": "models/e3_ablation_bilateral.joblib",
+      "bundle_sha256": "dcab9698f8514b7054d7ae767b8eb3ef90cfdc486ecec921abe621ad662aac0e",
+      "bundle_size_mib": 1.3812,
+      "train_timing": {
+        "etapas_segundos": {
+          "1_carregar_manifesto_treino": 0.5911,
+          "2_fit_preprocessador": 0.0008,
+          "3_extracao_features_treino": 1522.2498,
+          "4_treinamento_svm": 64.6386
+        },
+        "etapas_formatado": {
+          "1_carregar_manifesto_treino": "0.59s",
+          "2_fit_preprocessador": "0.00s",
+          "3_extracao_features_treino": "1522.25s",
+          "4_treinamento_svm": "64.64s"
+        },
+        "total_segundos": 1587.4803,
+        "total_formatado": "1587.48s"
+      },
+      "val_predictions_csv": "outputs/ablation/predictions_validation_e3_ablation_bilateral.csv",
+      "val_infer_seconds": 97.8656,
+      "validation_metrics": {
+        "samples": 2250,
+        "accuracy": 0.9346666666666666,
+        "f1_macro": 0.9346624434828779
+      }
+    },
+    "e4_proposal_full": {
+      "experiment_name": "e4_proposal_full",
+      "config_path": "configs/e4_proposal_full.yaml",
+      "config_sha256": "fd6924fd71669da991917d18de4f51ba7f5f2b590fe98f74c0d89c158ff1182e",
+      "bundle_path": "models/e4_proposal_full.joblib",
+      "bundle_sha256": "2253de5dc1b542d3f76cabe3e0f5649041ffe1d100aefaac247b85f506009978",
+      "bundle_size_mib": 1.6172,
+      "train_timing": {
+        "etapas_segundos": {
+          "1_carregar_manifesto_treino": 0.4077,
+          "2_fit_preprocessador": 14.5068,
+          "3_extracao_features_treino": 2153.5669,
+          "4_treinamento_svm": 38.3154
+        },
+        "etapas_formatado": {
+          "1_carregar_manifesto_treino": "0.41s",
+          "2_fit_preprocessador": "14.51s",
+          "3_extracao_features_treino": "2153.57s",
+          "4_treinamento_svm": "38.32s"
+        },
+        "total_segundos": 2206.7967,
+        "total_formatado": "2206.80s"
+      },
+      "val_predictions_csv": "outputs/ablation/predictions_validation_e4_proposal_full.csv",
+      "val_infer_seconds": 139.0953,
+      "validation_metrics": {
+        "samples": 2250,
+        "accuracy": 0.9257777777777778,
+        "f1_macro": 0.9258817241834092
+      }
+    },
+    "e4q_proposal_quality": {
+      "experiment_name": "e4q_proposal_quality",
+      "config_path": "configs/e4q_proposal_quality.yaml",
+      "config_sha256": "463eca8475d2ae2d153709b9905f68af1d478c1b2c224c71a10915822d2d421b",
+      "bundle_path": "models/e4q_proposal_quality.joblib",
+      "bundle_sha256": "3ccad7bd0c1ece9c2a9883e74d064ce0e6a42f0f98e0347f032ac57bc641215c",
+      "bundle_size_mib": 1.6277,
+      "train_timing": {
+        "etapas_segundos": {
+          "1_carregar_manifesto_treino": 0.5417,
+          "2_fit_preprocessador": 16.2523,
+          "3_extracao_features_treino": 2222.5924,
+          "4_treinamento_svm": 23.9462
+        },
+        "etapas_formatado": {
+          "1_carregar_manifesto_treino": "0.54s",
+          "2_fit_preprocessador": "16.25s",
+          "3_extracao_features_treino": "2222.59s",
+          "4_treinamento_svm": "23.95s"
+        },
+        "total_segundos": 2263.3327,
+        "total_formatado": "2263.33s"
+      },
+      "val_predictions_csv": "outputs/ablation/predictions_validation_e4q_proposal_quality.csv",
+      "val_infer_seconds": 162.7227,
+      "validation_metrics": {
+        "samples": 2250,
+        "accuracy": 0.9284444444444444,
+        "f1_macro": 0.9285523012393138
+      }
+    },
+    "e5_ablation_clahe_lab": {
+      "experiment_name": "e5_ablation_clahe_lab",
+      "config_path": "configs/e5_ablation_clahe_lab.yaml",
+      "config_sha256": "dcdd1c792aca654922cb5f046a52f814c8e81caac06b02c817631a4adb016fb7",
+      "bundle_path": "models/e5_ablation_clahe_lab.joblib",
+      "bundle_sha256": "90c9cb597f35d197b057d81a10c0bfee05bce6196f72fa2ee2e56b10a7352d61",
+      "bundle_size_mib": 1.6422,
+      "train_timing": {
+        "etapas_segundos": {
+          "1_carregar_manifesto_treino": 0.5238,
+          "2_fit_preprocessador": 0.0008,
+          "3_extracao_features_treino": 2358.8377,
+          "4_treinamento_svm": 16.593
+        },
+        "etapas_formatado": {
+          "1_carregar_manifesto_treino": "0.52s",
+          "2_fit_preprocessador": "0.00s",
+          "3_extracao_features_treino": "2358.84s",
+          "4_treinamento_svm": "16.59s"
+        },
+        "total_segundos": 2375.9552,
+        "total_formatado": "2375.96s"
+      },
+      "val_predictions_csv": "outputs/ablation/predictions_validation_e5_ablation_clahe_lab.csv",
+      "val_infer_seconds": 207.5358,
+      "validation_metrics": {
+        "samples": 2250,
+        "accuracy": 0.9337777777777778,
+        "f1_macro": 0.9339058512360479
+      }
+    }
+  }
+}
