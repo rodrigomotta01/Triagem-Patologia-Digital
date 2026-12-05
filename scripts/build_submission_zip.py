@@ -17,7 +17,6 @@ import sys
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
-from pathoshift.evaluation.metrics import run_official_evaluator
 
 MAX_BYTES = 500 * 1024 * 1024  # 500 MiB
 
@@ -62,6 +61,8 @@ def main() -> None:
     # 2. Validação oficial dos dois CSVs com evaluate_pathoshift_crc.mjs
     evaluator_mjs = ds_dir / "evaluate_pathoshift_crc.mjs"
     if evaluator_mjs.exists():
+        from pathoshift.evaluation.metrics import run_official_evaluator
+
         print("[*] Validando CSVs finais com evaluate_pathoshift_crc.mjs...")
         m_val = run_official_evaluator(
             evaluator_mjs,
@@ -78,7 +79,7 @@ def main() -> None:
         print(f"    -> Validação OK: Acc={m_val['accuracy']:.4f}, F1-macro={m_val['f1_macro']:.4f}")
         print(f"    -> Robustez  OK: Acc={m_rob['accuracy']:.4f}, F1-macro={m_rob['f1_macro']:.4f}")
 
-    # 3. Seleção limpa de arquivos (sem data/, .git/, caches)
+    # 3. Seleção limpa de arquivos (sem data/, docs/, .git/, caches; apenas PDF em report/)
     include_roots = [
         "README.md",
         "requirements.txt",
@@ -92,7 +93,6 @@ def main() -> None:
         "report",
         "models",
         "outputs",
-        "docs",
     ]
 
     files_to_pack = []
@@ -108,6 +108,8 @@ def main() -> None:
                     continue
                 rel = sub.relative_to(repo)
                 if rel.parts[0] in ROOT_EXCLUDE_DIRS:
+                    continue
+                if rel.parts[0] == "report" and sub.suffix.lower() != ".pdf":
                     continue
                 if set(rel.parts) & ANY_DEPTH_EXCLUDE_DIRS:
                     continue
