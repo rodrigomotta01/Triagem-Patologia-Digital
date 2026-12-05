@@ -2,6 +2,9 @@
 
 Pipeline de processamento digital de imagens (PDI) clássico e classificação histopatológica para o **PathoShift Mini Challenge (`PathoShift-CRC`)**, disciplina de **Processamento de Imagens (2026/2 — UFRRJ)**, evoluído a partir do repositório da Etapa 1 (`Triagem-Patologia-Digital`, branch `v2-pathoshift-crc`).
 
+- **Grupo:** Rodrigo Motta · Giovane Santos de Lima Bahia · Yago Amaral Souza
+- **Guias de apoio:** [Guia Completo do Projeto](docs/GUIA_COMPLETO_PROJETO.md) · [Guia de Apresentação (Defesa)](docs/GUIA_APRESENTACAO_DEFESA.md) · [Guia de Uso / Como Rodar](docs/GUIA_DE_USO_COMO_RODAR.md)
+
 ---
 
 ## 1. Pergunta de Investigação e Resumo dos Resultados
@@ -39,6 +42,16 @@ Resultados oficiais validados via `node evaluate_pathoshift_crc.mjs` (**seed = `
 ---
 
 ## 3. Instalação e Comandos de Reprodução (Cross-Platform)
+
+### Atalhos rápidos (`run.py` — comandos curtos para uso e defesa)
+
+```bash
+python run.py resultados   # Tabela oficial completa (E0..E5 e ΔF1) [~0,5 s]
+python run.py avaliar      # Executa o avaliador oficial Node.js nos 2 CSVs [~1 s]
+python run.py testar       # 10 testes (anti-vazamento + leitura 100% cega) [~15 s]
+python run.py checar       # Auditoria somente leitura do dataset oficial [~1 s]
+python run.py prever       # Inferência cega completa (val + rob) + avaliação [~4,5 min]
+```
 
 ### Requisitos
 - Python 3.10+ (testado em Python 3.14.8, CPU-only)
