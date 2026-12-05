@@ -2,6 +2,14 @@
 
 Manual prático passo a passo para instalar, testar, reproduzir a inferência cega, rodar o avaliador oficial do professor, reexecutar toda a ablação do zero e gerar o pacote `.zip` / relatório PDF em **Windows, Linux, macOS ou Android (AGY)**.
 
+> **Atalhos rápidos (`run.py` — forma mais fácil de usar):** depois de instalar (Seções 2 e 3), você não precisa digitar comandos longos! Basta rodar:
+> - `python run.py resultados` *(~0,5 s — tabela oficial completa)*
+> - `python run.py avaliar` *(~1 s — roda o avaliador oficial Node.js nos 2 CSVs)*
+> - `python run.py testar` *(~15 s — 10 testes anti-vazamento e leitura 100% cega)*
+> - `python run.py checar` *(~1 s — auditoria do dataset oficial)*
+> - `python run.py prever` *(~4,5 min — gera os 2 CSVs do zero em CPU e avalia)*
+> - `python run.py zip` *(monta e valida o `.zip` final)*
+
 ---
 
 ## 1. Pré-requisitos

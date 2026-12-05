@@ -43,6 +43,16 @@ Resultados oficiais validados via `node evaluate_pathoshift_crc.mjs` (**seed = `
 
 ## 3. Instalação e Comandos de Reprodução (Cross-Platform)
 
+### Atalhos rápidos (`run.py` — comandos curtos para uso e defesa)
+
+```bash
+python run.py resultados   # Tabela oficial completa (E0..E5 e ΔF1) [~0,5 s]
+python run.py avaliar      # Executa o avaliador oficial Node.js nos 2 CSVs [~1 s]
+python run.py testar       # 10 testes (anti-vazamento + leitura 100% cega) [~15 s]
+python run.py checar       # Auditoria somente leitura do dataset oficial [~1 s]
+python run.py prever       # Inferência cega completa (val + rob) + avaliação [~4,5 min]
+```
+
 ### Requisitos
 - Python 3.10+ (testado em Python 3.14.8, CPU-only)
 - Node.js 18+ (para o avaliador oficial `evaluate_pathoshift_crc.mjs`)

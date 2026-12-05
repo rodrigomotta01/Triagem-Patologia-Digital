@@ -82,6 +82,7 @@ def main() -> None:
         "README.md",
         "requirements.txt",
         "setup.py",
+        "run.py",
         "src",
         "configs",
         "scripts",

@@ -105,8 +105,30 @@ Este guia foi pensado para apresentar o projeto **PathoShift-CRC** com tranquili
 
 ---
 
-## 4. Checklist Rápido Antes de Entrar na Defesa
+## 4. Comandos Curtos para Mostrar ao Vivo na Defesa (via `run.py`)
 
-- [ ] Ter o PDF [`relatorio_pathoshift_crc.pdf`](../report/relatorio_pathoshift_crc.pdf) aberto (páginas 3, 4 e 5 têm as 4 figuras principais prontas para mostrar).
+Não precisa decorar comandos gigantes! Criamos o atalho **`run.py`** na raiz do projeto com comandos de **3 palavras** para rodar ao vivo:
+
+| Comando curto | Tempo | O que mostra na hora para o professor |
+| :--- | :---: | :--- |
+| `python run.py resultados` | ~0,5 s | Imprime a tabela completa (`E0`–`E5`), $\Delta\text{F1}$, as 4 perturbações e os 622 casos recuperados. |
+| `python run.py avaliar` | ~1 s | Executa o **avaliador oficial do professor (`evaluate_pathoshift_crc.mjs`)** ao vivo nos dois CSVs e mostra Accuracy, F1-macro, $\Delta\text{F1}$ e F1 das 9 classes. |
+| `python run.py testar` | ~15 s | Roda os **10 testes ao vivo**, provando na tela o bloqueio anti-vazamento, a **leitura 100% cega em pasta anônima** e o bloqueio de adulteração do congelamento. |
+| `python run.py checar` | ~1 s | Audita os manifestos do pacote oficial em modo somente leitura (0 sobreposição entre treino/val/robustez). |
+| `python run.py prever` | ~4,5 min | *(Só se o professor pedir para rodar inferência do zero)* Gera os 2 CSVs cegamente em CPU e já chama o avaliador oficial. |
+
+**Ordem recomendada se o professor pedir para ver no terminal (leva 20 segundos no total):**
+```bash
+python run.py resultados
+python run.py avaliar
+python run.py testar
+```
+
+---
+
+## 5. Checklist Rápido Antes de Entrar na Defesa
+
+- [ ] Ter o PDF [`relatorio_pathoshift_crc.pdf`](../report/relatorio_pathoshift_crc.pdf) aberto (páginas 3, 4, 5 e 6 têm as figuras principais prontas para mostrar).
+- [ ] Ter o terminal aberto na pasta `Triagem-Patologia-Digital/` pronto para rodar `python run.py resultados`, `python run.py avaliar` e `python run.py testar`.
 - [ ] Ter o repositório Git aberto mostrando a branch `v2-pathoshift-crc` e o histórico de commits (especialmente o commit de congelamento `fdd68f8` anterior à avaliação final).
 - [ ] Conferir se o upload do arquivo `PathoShift_CRC_Entrega_Final.zip` no Moodle foi enviado antes de **07/12/2026 às 23h59**.
