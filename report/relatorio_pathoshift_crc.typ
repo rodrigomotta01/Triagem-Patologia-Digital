@@ -132,7 +132,7 @@ Como o enunciado informa os parâmetros das perturbações (ex.: `brightness=0.1
 
 = Resultados Experimentais, Ablação e Custo Computacional
 
-Todas as métricas abaixo foram calculadas pelo avaliador oficial da disciplina (`node evaluate_pathoshift_crc.mjs`). A Tabela 1 resume o desempenho dos sete experimentos congelados e as Figuras 4 e 5 mostram a queda de F1-macro e o comportamento em cada tipo de perturbação.
+Embora as partições sejam balanceadas (250 imagens/classe), adotamos *F1-macro* e *F1 por classe* (além de acurácia e matriz de confusão) como métricas principais porque degradações severas provocam colapsos assimétricos em direção a uma única classe (como `BACK`), nos quais a acurácia global sozinha esconderia perdas graves de sensibilidade em tecidos críticos (`TUM`, `ADI`). Todas as métricas foram calculadas pelo avaliador oficial (`node evaluate_pathoshift_crc.mjs`), resumidas na Tabela 1 e nas Figuras 4 e 5.
 
 #figure(
   table(
@@ -182,7 +182,7 @@ Todas as métricas abaixo foram calculadas pelo avaliador oficial da disciplina 
   ),
 )
 
-*Custo computacional e hardware:* todo o trabalho rodou *sem GPU* (CPU ARM64 de 8 núcleos, 11,18 GiB de RAM). Na proposta `E4`, o ajuste do SVM durou cerca de 16 segundos, a inferência levou *139,1 s* na validação e *142,5 s* na robustez (mais de *4 vezes abaixo do limite de 10 minutos*), e o modelo completo salvo em arquivo ocupa apenas *1,62 MiB* (muito abaixo do teto de 500 MiB).
+*Custo computacional, treinamento e hardware:* todo o trabalho rodou *sem GPU* (CPU ARM64 de 8 núcleos, 11,18 GiB de RAM, `< 400 MB` em *streaming*). O treinamento completo (9.000 imagens) levou *5,9 min* (`355,0 s`, sendo `16,2 s` no SVM) no baseline `E0` e *36,8 min* (`2.206,8 s` sob execução concorrente: `14,5 s` ajuste Reinhard, `35,9 min` extração de features e `38,3 s` ajuste do SVM) na proposta `E4`. A inferência de `E4` levou *139,1 s* na validação e *142,5 s* na robustez (*4× abaixo do limite de 600 s*), com modelo salvo de apenas *1,62 MiB* (`<< 500 MiB`).
 
 = Análise de Erros, Exemplos Visuais e Interpretação Qualitativa
 
@@ -211,7 +211,7 @@ Na avaliação de robustez, nossa proposta `E4` *recuperou 622 imagens* que o ba
       [`MUC`], [0,8911], [0,7812], [0,5011], [+0,2802],
       [`MUS`], [0,9271], [0,8664], [0,5909], [+0,2755],
       [`NORM`], [0,8884], [0,7799], [0,5303], [+0,2496],
-      [`STR`], [0,8780], [0,7904], [0,5566], [+0,2338],
+      [`STR`], [0,8780], [0,7904], [0,5567], [+0,2338],
       [`TUM`], [0,8941], [0,8291], [0,5445], [+0,2846],
     ),
     caption: [F1 por classe (`E4` vs. `E0`). Todas as 9 classes evoluíram expressivamente em robustez.],

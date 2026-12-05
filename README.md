@@ -13,7 +13,7 @@ Pipeline de processamento digital de imagens (PDI) clássico e classificação h
 
 Resultados oficiais validados via `node evaluate_pathoshift_crc.mjs` (**seed = `42`**, **100% CPU-only**, zero tuning sobre `robustness.csv`, congelamento criptográfico em [`outputs/freeze_record.json`](outputs/freeze_record.json)):
 
-| Experimento | Pré-processamento (PDI) | Val F1-macro | Rob Acc | **Rob F1-macro** | **$\Delta\text{F1-macro}$** | Inf. Rob (CPU) | Bundle |
+| Experimento | Pré-processamento (PDI) | Val F1-macro | Rob Acc | **Rob F1-macro** | **Queda $\Delta\text{F1}$ (Val−Rob)** | Inf. Rob (CPU) | Bundle |
 | :--- | :--- | :---: | :---: | :---: | :---: | :---: | :---: |
 | **`E0`** | Sem PDI (Baseline puro) | 0,9353 | 0,5573 | 0,5648 | +0,3705 | 97,9 s | 1,63 MiB |
 | **`E1`** | Reinhard ingênuo (Etapa 1) | 0,9188 | 0,6644 | 0,6636 | +0,2552 | 151,2 s | 1,77 MiB |
@@ -36,7 +36,7 @@ Resultados oficiais validados via `node evaluate_pathoshift_crc.mjs` (**seed = `
   - Normalização cromática: Reinhard `tissue-aware` em CIELAB `float32` (mediana de 200 tiles válidos de `train.csv` filtrados apenas por pixels `white_ratio < 0.85`, proteção de fundo branco `>= 0.85`, *clamping* de ganho `[0.5, 2.0]`);
   - Features fixas (129 dims): Histograma HSV (`32×3`, espectro completo `[0, 1]`), LBP uniforme (`R=3, P=24`, 26 dims), média/desvio RGB (6 dims) e Entropia de Shannon (1 dim);
   - Classificador fixo: `StandardScaler` + `SVC(kernel="rbf", C=1.0, gamma="scale", class_weight="balanced", probability=True, random_state=42)`.
-- **Hardware executado:** CPU-only (ARM64 8 núcleos, 11,18 GiB RAM, **sem GPU**). Tempo de inferência da proposta: **139,1 s** (validação) e **142,5 s** (robustez) — muito abaixo do limite de 600 s.
+- **Hardware executado:** CPU-only (ARM64 8 núcleos, 11,18 GiB RAM, **sem GPU**). Treinamento completo de `E4`: **36,8 min** (`2.206,8 s`, `38,3 s` no ajuste do SVM; `E0`: **5,9 min**). Inferência da proposta: **139,1 s** (validação) e **142,5 s** (robustez) — muito abaixo do limite de 600 s.
 - **Seed global:** `42`.
 
 ---
@@ -54,7 +54,7 @@ python run.py prever       # Inferência cega completa (val + rob) + avaliação
 ```
 
 ### Requisitos
-- Python 3.10+ (testado em Python 3.14.8, CPU-only)
+- Python 3.11+ (testado em Python 3.14.8, CPU-only; exigido por `scikit-learn==1.9.1`)
 - Node.js 18+ (para o avaliador oficial `evaluate_pathoshift_crc.mjs`)
 
 ```bash

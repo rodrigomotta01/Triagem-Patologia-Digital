@@ -256,5 +256,10 @@ def run_all_tests() -> None:
             shutil.rmtree(base_tmp)
 
 
+def test_pathoshift_pipeline_suite() -> None:
+    """Entrypoint compatível com pytest (`pytest` executa os mesmos 10 testes completos)."""
+    run_all_tests()
+
+
 if __name__ == "__main__":
     run_all_tests()

@@ -15,6 +15,7 @@ Uso:
 """
 
 import json
+import os
 import subprocess
 import sys
 from pathlib import Path
@@ -26,9 +27,29 @@ BUNDLE_E4 = ROOT / "models" / "e4_proposal_full.joblib"
 OUT_DIR = ROOT / "outputs"
 
 
+def _configure_utf8_stdio() -> None:
+    for stream in (sys.stdout, sys.stderr):
+        reconf = getattr(stream, "reconfigure", None)
+        if callable(reconf):
+            try:
+                reconf(encoding="utf-8", errors="replace")
+            except Exception:
+                pass
+
+
+def _sub_env() -> dict[str, str]:
+    env = os.environ.copy()
+    env["PYTHONUTF8"] = "1"
+    env["PYTHONIOENCODING"] = "utf-8"
+    src_str = str(ROOT / "src")
+    cur = env.get("PYTHONPATH", "")
+    env["PYTHONPATH"] = f"{src_str}{os.pathsep}{cur}" if cur else src_str
+    return env
+
+
 def _run(cmd: list[str]) -> None:
     print(f"$ {' '.join(cmd)}\n")
-    res = subprocess.run(cmd, cwd=str(ROOT))
+    res = subprocess.run(cmd, cwd=str(ROOT), env=_sub_env())
     if res.returncode != 0:
         sys.exit(res.returncode)
 
@@ -67,7 +88,7 @@ def _run_eval_js(manifest_name: str, pred_name: str, out_name: str) -> dict:
         "--predictions", str(OUT_DIR / pred_name),
         "--output", str(OUT_DIR / out_name),
     ]
-    res = subprocess.run(cmd, cwd=str(ROOT), capture_output=True, text=True)
+    res = subprocess.run(cmd, cwd=str(ROOT), env=_sub_env(), capture_output=True, text=True, encoding="utf-8", errors="replace")
     if res.returncode != 0:
         print(res.stdout, res.stderr)
         sys.exit(res.returncode)
@@ -109,6 +130,7 @@ def cmd_prever_rob() -> None:
 
 
 def main() -> None:
+    _configure_utf8_stdio()
     if len(sys.argv) < 2 or sys.argv[1] in ("-h", "--help", "ajuda"):
         print(__doc__.strip())
         return

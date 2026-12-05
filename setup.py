@@ -6,7 +6,7 @@ setup(
     description="PathoShift-CRC (2026/2): Triagem Robusta em Patologia Digital (CPU-only)",
     package_dir={"": "src"},
     packages=find_packages(where="src"),
-    python_requires=">=3.10",
+    python_requires=">=3.11",
     install_requires=[
         "numpy>=2.0.0,<3.0.0",
         "Pillow>=10.0.0",
