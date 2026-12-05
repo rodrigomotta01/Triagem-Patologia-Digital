@@ -2,6 +2,9 @@
 
 Pipeline de processamento digital de imagens (PDI) clássico e classificação histopatológica para o **PathoShift Mini Challenge (`PathoShift-CRC`)**, disciplina de **Processamento de Imagens (2026/2 — UFRRJ)**, evoluído a partir do repositório da Etapa 1 (`Triagem-Patologia-Digital`, branch `v2-pathoshift-crc`).
 
+- **Grupo:** Rodrigo Motta · Giovane Santos de Lima Bahia · Yago Amaral Souza
+- **Guias de apoio:** [Guia Completo do Projeto](docs/GUIA_COMPLETO_PROJETO.md) · [Guia de Apresentação (Defesa)](docs/GUIA_APRESENTACAO_DEFESA.md) · [Guia de Uso / Como Rodar](docs/GUIA_DE_USO_COMO_RODAR.md)
+
 ---
 
 ## 1. Pergunta de Investigação e Resumo dos Resultados

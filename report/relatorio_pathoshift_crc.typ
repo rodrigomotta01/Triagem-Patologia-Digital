@@ -1,131 +1,138 @@
 // Relatório Técnico — PathoShift Mini Challenge (PathoShift-CRC, 2026/2)
 #set document(
-  title: "PathoShift-CRC: Normalização Cromática Tissue-Aware e Filtragem Bilateral para Robustez em Classificação Histopatológica Clássica",
-  author: "Rodrigo Motta",
+  title: "PathoShift-CRC: Normalização Cromática Tissue-Aware e Filtragem Bilateral para Robustez em Histopatologia Digital",
+  author: ("Rodrigo Motta", "Giovane Santos de Lima Bahia", "Yago Amaral Souza"),
 )
 #set page(
   paper: "a4",
-  margin: (top: 1.75cm, bottom: 1.75cm, left: 1.75cm, right: 1.75cm),
+  margin: (top: 1.75cm, bottom: 1.75cm, left: 1.8cm, right: 1.8cm),
   numbering: "1 / 1",
   footer: context [
-    #set text(size: 7.5pt, fill: luma(100))
+    #set text(size: 7.5pt, fill: luma(105))
     PathoShift Mini Challenge (`PathoShift-CRC`) — Processamento de Imagens 2026/2 (UFRRJ)
     #h(1fr)
     Página #counter(page).display("1 / 1", both: true)
   ],
 )
-#set text(lang: "pt", size: 9pt, font: "New Computer Modern")
-#set par(justify: true, leading: 0.55em, spacing: 0.65em)
+#set text(lang: "pt", size: 9.2pt, font: "New Computer Modern")
+#set par(justify: true, leading: 0.6em, spacing: 0.7em)
 #set heading(numbering: "1.1")
 #show heading.where(level: 1): it => {
-  v(0.55em)
+  v(0.6em)
   text(size: 11pt, weight: "bold", fill: rgb("#1a365d"), it)
   v(0.2em)
 }
 #show heading.where(level: 2): it => {
-  v(0.35em)
-  text(size: 9.5pt, weight: "bold", fill: rgb("#2b6cb0"), it)
+  v(0.4em)
+  text(size: 9.6pt, weight: "bold", fill: rgb("#2b6cb0"), it)
   v(0.15em)
 }
-#show figure.caption: it => text(size: 7.8pt, fill: luma(65), it)
-#show table: set text(size: 7.8pt)
+#show figure.caption: it => text(size: 7.9pt, fill: luma(65), it)
+#show table: set text(size: 8pt)
 
-// Cabeçalho acadêmico compacto
+// Cabeçalho limpo e amigável
 #align(center)[
   #text(size: 13pt, weight: "bold", fill: rgb("#1a365d"))[
-    Normalização Cromática #emph[Tissue-Aware] e Filtragem Bilateral para Robustez sob Perturbações em Histopatologia Digital (`PathoShift-CRC`)
+    Normalização de Cor #emph[Tissue-Aware] e Filtragem Bilateral para Robustez em Classificação Histopatológica (`PathoShift-CRC`)
   ]
-  #v(0.35em)
-  #text(size: 9pt)[
-    *Rodrigo Motta* — Processamento de Imagens (2026/2) — Universidade Federal Rural do Rio de Janeiro (UFRRJ) \
-    #text(size: 8pt, fill: luma(80))[Repositório base aproveitado da Etapa 1: `Triagem-Patologia-Digital` (branch `v2-pathoshift-crc`) | Execução 100% CPU-only | Seed: `42`]
+  #v(0.4em)
+  #text(size: 9.2pt)[
+    *Rodrigo Motta · Giovane Santos de Lima Bahia · Yago Amaral Souza* \
+    #text(size: 8.2pt, fill: luma(75))[Processamento de Imagens (2026/2) — Universidade Federal Rural do Rio de Janeiro (UFRRJ)] \
+    #text(size: 7.8pt, fill: luma(90))[Base aproveitada da Etapa 1: `Triagem-Patologia-Digital` (branch `v2-pathoshift-crc`) · 100% CPU-only · Seed: `42`]
   ]
 ]
 #line(length: 100%, stroke: 0.6pt + rgb("#2b6cb0"))
-#v(0.3em)
+#v(0.35em)
 
-#rect(fill: rgb("#edf2f7"), stroke: (left: 3pt + rgb("#2b6cb0")), inset: 7pt, radius: 2pt, width: 100%)[
-  *Resumo.* Investigamos se pré-processamento clássico interpretável reduz a queda de desempenho ($Delta "F1-macro"$) de um classificador histopatológico fixo (`HSV + LBP + Estatísticas + SVM RBF`) sob perturbações de cor/brilho, desfoque gaussiano, ruído gaussiano e compressão JPEG no pacote oficial `PathoShift-CRC` (9 classes, 11.250 tiles `224×224`). Em um estudo de ablação rigorosamente controlado e congelado criptograficamente antes de qualquer leitura de `robustness.csv`, a proposta declarada *a priori* (`E4`: filtro bilateral leve + normalização Reinhard *tissue-aware* com proteção de fundo baseada apenas em pixels e *clamping* de ganho) elevou o F1-macro em robustez de *0,5648* (baseline cru `E0`) e *0,6636* (Reinhard ingênuo da Etapa 1 `E1`) para *0,8123* (+24,75 pontos percentuais sobre `E0`), reduzindo $Delta "F1-macro"$ em *69,3%* (de `+0,3705` para `+0,1136`), com inferência CPU-only em *142,5 s* ($<< 600$ s) e artefato serializado de *1,62 MiB*.
+#rect(fill: rgb("#edf2f7"), stroke: (left: 3pt + rgb("#2b6cb0")), inset: 8pt, radius: 3pt, width: 100%)[
+  *Resumo.* Na patologia digital, pequenas mudanças de brilho, coloração, desfoque, ruído ou compressão JPEG derrubam drasticamente o desempenho de classificadores treinados apenas em imagens limpas. Neste trabalho, evoluímos nosso pipeline clássico da Etapa 1 para o pacote oficial `PathoShift-CRC` (9 classes de tecido, 11.250 imagens `224×224`) e investigamos se um pré-processamento interpretável de imagens reduz essa queda de desempenho mantendo o classificador fixo (`HSV + LBP + Estatísticas + SVM`). Em experimentos controlados e congelados antes de qualquer acesso ao conjunto de robustez, nossa proposta (`E4`: filtro bilateral leve combinado com normalização de cor Reinhard que protege fundo branco) elevou o F1-macro sob perturbações de *0,5648* (sem pré-processamento) e *0,6636* (Reinhard simples da Etapa 1) para *0,8123* — um ganho de *+24,75 pontos percentuais*, reduzindo a queda de desempenho em *69,3%*, rodando em apenas *142,5 segundos* em CPU comum e ocupando *1,62 MiB*.
 ]
 
 = Objetivo e Pergunta de Investigação
 
-Sistemas de triagem em patologia digital sofrem degradação acentuada quando submetidos a variações de coloração hematoxilina–eosina (H&E), iluminação de scanner, desfoque óptico, ruído de sensor e artefatos de compressão. O objetivo deste trabalho é evoluir o pipeline clássico desenvolvido na Etapa 1 (`Triagem-Patologia-Digital`) para o protocolo oficial do *PathoShift Mini Challenge* (`PathoShift-CRC`), respondendo à seguinte *Pergunta de Investigação*:
+Lâminas de biópsia coradas com hematoxilina e eosina (H&E) variam bastante entre laboratórios e scanners: a iluminação muda, o corante pode ficar mais claro ou mais escuro, o foco pode oscilar e a compressão de arquivos introduz blocos artificiais. Um sistema de triagem útil precisa continuar estável mesmo quando a imagem perde qualidade.
+
+O objetivo deste trabalho é adaptar, corrigir e avaliar nosso pipeline clássico de Processamento Digital de Imagens (PDI) no protocolo do *PathoShift Mini Challenge* (`PathoShift-CRC`), respondendo à seguinte *Pergunta de Investigação*:
 
 #quote(block: true)[
-  *"Em um classificador histopatológico clássico fixo (`HSV + LBP + Estatísticas + SVM RBF`), combinar normalização cromática Reinhard com preservação de fundo (`tissue-aware`) e filtragem bilateral preservadora de bordas reduz a queda de F1-macro ($Delta "F1-macro"$) sob perturbações de cor/brilho, ruído gaussiano, desfoque e compressão JPEG em comparação ao baseline sem pré-processamento (`E0`) e ao Reinhard ingênuo da Etapa 1 (`E1`)?"*
+  *"Mantendo um classificador clássico fixo (`HSV + LBP + Estatísticas + SVM RBF`), combinar um filtro bilateral leve com a normalização de cor Reinhard com proteção de fundo (`tissue-aware`) reduz a queda de F1-macro sob perturbações de brilho/contraste, ruído, desfoque e JPEG em comparação ao modelo sem pré-processamento (`E0`) e ao Reinhard simples da Etapa 1 (`E1`)?"*
 ]
 
-Para responder de modo causal e auditável, mantemos o extrator de características (129 dimensões) e os hiperparâmetros do classificador estritamente fixos em todos os experimentos, variando apenas a etapa de processamento digital de imagens (PDI).
+Para garantir uma comparação justa, mantivemos o extrator de características (129 números por imagem) e o classificador SVM exatamente iguais em todos os testes, variando *somente* a etapa de pré-processamento da imagem.
 
 = Dados, Partições e Análise Exploratória (EDA)
 
-O conjunto `PathoShift-CRC` é um subconjunto curado de 11.250 tiles `224×224` TIFF RGB (sem normalização prévia) derivado do `NCT-CRC-HE-100K-NONORM` (Kather et al., 2018), distribuído em *9 classes histopatológicas* balanceadas: `ADI` (tecido adiposo), `BACK` (fundo/vidro vazio), `DEB` (debris/necrose), `LYM` (linfócitos), `MUC` (muco), `MUS` (músculo liso), `NORM` (mucosa normal), `STR` (estroma) e `TUM` (epitélio tumoral). A auditoria somente leitura (`verify_package.py`) confirmou:
-- *`train.csv`*: 9.000 tiles (1.000/classe), uso exclusivo para ajuste de pré-processamento, escalonamento e treino do SVM;
-- *`validation.csv`*: 2.250 tiles (250/classe), 0 sobreposição com `train.csv`, usado para comparação controlada e congelamento;
-- *`robustness.csv`*: 2.250 especificações determinísticas aplicadas em memória às 2.250 imagens de `validation.csv` (0 do treino), equilibradas entre `brightness_contrast` (`brightness=0.15;contrast=1.20`, $n=563$), `jpeg` (`quality=35`, $n=563$), `gaussian_blur` (`sigma=1.2`, $n=562$) e `gaussian_noise` (`stddev=12`, $n=562$), com *seeds* únicas (`20261113`–`20263362`);
-- *Integridade*: todos os 11.250 TIFFs verificados com dimensão exata `224×224` e 0 arquivos corrompidos.
+O pacote oficial `PathoShift-CRC` reúne *11.250 recortes (tiles)* no formato TIFF RGB (`224×224` pixels), extraídos sem normalização prévia do conjunto público `NCT-CRC-HE-100K-NONORM` (Kather et al., 2018), distribuídos igualmente em *9 classes*: `ADI` (tecido adiposo), `BACK` (fundo de vidro vazio), `DEB` (debris/necrose), `LYM` (linfócitos), `MUC` (muco), `MUS` (músculo liso), `NORM` (mucosa normal), `STR` (estroma) e `TUM` (tecido tumoral).
 
-A EDA foi executada *exclusivamente sobre `train.csv`* (amostra estratificada de 150 tiles/classe, $n=1.350$) para impedir qualquer vazamento. Como mostram as Figuras 1 e 2, duas propriedades físicas governam o problema: (i) `BACK` apresenta média de *96,8%* de pixels quase brancos ($>= 220$) com variância do Laplaciano mediana de apenas *4,24*, e `ADI` apresenta *84,9%* de área branca (vacúolos lipídicos) com nitidez moderada (*172,3*); (ii) todas as 7 classes de tecido denso apresentam fração branca $< 22\%$ (0% marcadas acima do limiar de 85%, exceto 0,67% em `DEB`) e nitidez elevada (488 a 1.280, máxima em `TUM` devido à alta densidade nuclear).
+Nossa auditoria automática (somente leitura) confirmou a integridade de todos os arquivos:
+- *Treino (`train.csv`):* 9.000 imagens (1.000 por classe), usadas com exclusividade para ajustar o normalizador de cor e treinar o classificador;
+- *Validação (`validation.csv`):* 2.250 imagens limpas (250 por classe), sem nenhuma imagem repetida do treino, usadas para comparar e congelar as configurações;
+- *Robustez (`robustness.csv`):* 2.250 casos gerados em memória sobre as mesmas imagens da validação (nenhuma do treino), divididos equilibradamente em quatro defeitos realistas: alteração de brilho/contraste (563 imagens), compressão JPEG forte com qualidade 35 (563), desfoque gaussiano (562) e ruído gaussiano (562), cada um com sua *seed* fixa;
+- *Integridade visual:* todas as 11.250 imagens possuem tamanho exato `224×224` e nenhum arquivo corrompido.
+
+Para evitar qualquer vazamento, a Análise Exploratória (EDA) foi feita *somente sobre o conjunto de treino* (amostra balanceada de 150 imagens por classe). As Figuras 1 e 2 mostram uma descoberta decisiva para o projeto: o fundo vazio (`BACK`) tem em média *96,8%* de pixels quase brancos e quase nenhuma textura (nitidez mediana de *4,2*), e o tecido adiposo (`ADI`) tem *84,9%* de área branca devido aos grandes vacúolos de gordura. Já todas as 7 classes de tecido denso ficam abaixo de *22%* de área branca e apresentam alta nitidez (destaque para `TUM`, com mediana *1.280*, devido ao grande número de núcleos celulares).
 
 #grid(
   columns: (1.05fr, 1.35fr),
   gutter: 8pt,
   figure(
     image("../outputs/figures/eda_classes_mosaic.png", width: 100%),
-    caption: [Mosaico das 9 classes (`train.csv`, `224×224`) com fração de pixels brancos e foco (Laplaciano).],
+    caption: [Exemplos das 9 classes no conjunto de treino (`224×224`), indicando fração de fundo branco e nitidez.],
   ),
   figure(
     image("../outputs/figures/eda_quality_by_class.png", width: 100%),
-    caption: [Fração de fundo branco e variância do Laplaciano por classe (`train.csv`). O limiar de 85% separa `BACK`/`ADI` dos 7 tecidos densos.],
+    caption: [Proporção média de pixels claros e nitidez por classe (`train.csv`). O corte de 85% separa `BACK`/`ADI` dos demais tecidos.],
   ),
 )
 
-*Reconhecimento obrigatório de limitação da partição:* conforme especificado no enunciado, o dataset de origem não disponibiliza identificador individual de paciente por tile; portanto, a divisão treino–validação é estratificada *por tile*, podendo haver tiles de uma mesma lâmina/paciente em ambas as partições. Assim, os resultados representam *desempenho experimental em benchmark controlado* e não substituem validação clínica por paciente.
+*Limitação importante da divisão dos dados:* o conjunto de origem não informa de qual paciente cada recorte foi retirado. Por isso, a divisão entre treino e validação ocorre *por recorte (tile)*, e não por paciente. Os resultados medem desempenho experimental neste benchmark e não equivalem a uma validação clínica em novos hospitais.
 
-= Aproveitamento da Etapa 1 e Correções Realizadas
+= Aproveitamento da Etapa 1 e Melhorias Realizadas
 
-O repositório original da Etapa 1 (`Triagem-Patologia-Digital`, construído sobre Kather 2016 com 8 classes `150×150`) foi mantido integralmente na branch `v2-pathoshift-crc` como base arquitetural (`SVMBaseline`, `ReinhardNormalizer`, `quality.py`, `extractor.py`, CLI modular). Uma auditoria sistemática do código legado identificou *7 falhas concretas*, todas corrigidas nesta entrega:
-1. *Vazamento nos resultados antigos (`outputs/evaluation_results.json`)*: o arquivo anterior reportava suporte de 625/classe (todo o dataset, incluindo treino), inflando o F1-macro para 0,9639 frente ao teste real de 0,9179; todos os artefatos legados do Kather foram removidos e substituídos pelo protocolo oficial de manifestos CSV.
-2. *Reinhard ajustado em uma única imagem (`images[0]`) sem proteção de fundo nem clamping*: como `train.csv` é ordenado alfabeticamente, `images[0]` pertence à classe `ADI` (predominantemente branca!). O Reinhard ingênuo (`E1`) "lavava" tecidos densos (`TUM`, `LYM`) para cinza claro e explodia ruído de quantização em `BACK` ao dividir por $sigma_"src" approx 0$ (Figura 3).
-3. *Bug do intervalo do canal Hue (`[0, 256]` vs. `[0, 180]`)*: ~30% dos bins do histograma Hue ficavam permanentemente zerados; migrado para espaço HSV normalizado em `[0, 1]` cobrindo 100% do espectro cromático.
-4. *`quality.py` importado mas não utilizado*: agora integrado à proteção de fundo do Reinhard *tissue-aware*, à EDA e à ablação opcional `E4q`.
-5. *Desincronização treino–inferência em `cmd_predict`*: o comando antigo ignorava `FeatureConfig`, continha caminho fixo do Kather e pulava imagens com erro silenciosamente; substituído pelo artefato único `PathoShiftBundle` (`.joblib`) com verificação estrita.
-6. *Carregamento integral em RAM e não-coerência de confiança*: substituído por leitura em *streaming* e derivação coerente de `(predicted_label, confidence)` diretamente de `argmax`/`max` de `predict_proba()` (evitando divergência da calibração de Platt no `SVC`).
-7. *Dependências portáveis CPU-only*: operações de PDI centralizadas em `NumPy + SciPy + scikit-image + Pillow`, eliminando dependência de bibliotecas gráficas X11/Qt e garantindo execução reprodutível em Linux, Windows e ARM64.
+Aproveitamos integralmente a estrutura modular da Etapa 1 (`Triagem-Patologia-Digital`, originalmente feita sobre o dataset Kather de 8 classes `150×150`), evoluindo o código na branch `v2-pathoshift-crc`. Ao revisar o código anterior, identificamos e corrigimos *sete problemas concretos*:
+1. *Vazamento nas métricas antigas:* o arquivo anterior `evaluation_results.json` avaliava o conjunto inteiro (incluindo treino), inflando artificialmente o F1-macro. Todos os arquivos legados foram removidos e substituídos pelo protocolo oficial de manifestos CSV.
+2. *Referência inadequada na normalização de cor:* o método antigo ajustava a cor padrão usando apenas a *primeira imagem* do treino (`images[0]`). Como a lista vem em ordem alfabética, essa primeira imagem pertence à classe `ADI` (quase toda branca!). Como resultado, o Reinhard antigo (`E1`) desbotava tecidos densos (`TUM`, `LYM`) e criava ruído colorido sobre o vidro vazio (`BACK`), como mostra a Figura 3.
+3. *Desperdício no histograma de matiz (Hue):* o código antigo dividia o canal de cor Hue até 256 quando o intervalo útil terminava em 180, deixando cerca de 30% das faixas sempre zeradas. Passamos a usar a escala normalizada completa de 0 a 1.
+4. *Controle de qualidade antes não utilizado:* o módulo `quality.py` agora atua de fato na EDA, na detecção de fundo branco do novo Reinhard e em uma ablação dedicada (`E4q`).
+5. *Unificação entre treino e inferência:* antes, o comando de predição podia usar parâmetros diferentes dos do treino e ignorava falhas de leitura silenciosamente. Agora tudo fica salvo em um único pacote (`PathoShiftBundle`, arquivo `.joblib`), com checagem rigorosa.
+6. *Uso eficiente de memória e confiança coerente:* a leitura passou a ser feita em fluxo contínuo (*streaming*, abaixo de 400 MB de RAM), e a classe prevista passa a ser sempre a de maior probabilidade calibrada do SVM, evitando divergências entre rótulo e confiança.
+7. *Portabilidade sem GPU nem interface gráfica:* todas as operações de imagem usam apenas `NumPy`, `SciPy`, `scikit-image` e `Pillow`, rodando de forma idêntica em Windows, Linux e ARM64.
 
-= Metodologia de PDI e Protocolo Experimental
+= Metodologia de Pré-processamento e Protocolo Experimental
 
-== Cadeia de Pré-processamento Proposta (`E4`)
-A proposta principal (*declarada a priori* antes de qualquer avaliação) combina duas etapas complementares em ordem fixa sobre pixels RGB `uint8` (`224×224×3`):
-1. *Filtragem Bilateral Preservadora de Bordas (etapa espacial):* suaviza ruído gaussiano aditivo e artefatos de blocos JPEG `8×8` preservando bordas celulares de alta frequência (`win_size=5`, $sigma_"color"=35/255$, $sigma_"spatial"=35$). Aplicada *antes* da normalização cromática para evitar que o ruído contamine a estimativa de $sigma_"src"$.
-2. *Normalização Cromática Reinhard `tissue-aware` em CIELAB `float32` (etapa fotométrica):*
-   - *Ajuste (`fit_from_images`, somente `train.csv`):* amostra deterministicamente até 200 tiles de treino (`seed=42`), descarta tiles de fundo branco *exclusivamente pelos pixels* (`white_ratio >= 0,85`, nunca por rótulo/pasta) e calcula a *mediana* de $mu_"target"$ e $sigma_"target"$ em CIELAB (`L*`, `a*`, `b*`), conferindo robustez a outliers;
-   - *Transformação (`transform`):* se `white_ratio >= 0,85`, preserva o tile intacto (protegendo `BACK` contra coloração roxa espúria); caso contrário, aplica transferência estatística $I_"norm"[c] = (I_"src"[c] - mu_"src"[c]) dot "clip"(sigma_"target"[c] / sigma_"src"[c], 0.5, 2.0) + mu_"target"[c]$, impedindo amplificação explosiva de ruído em regiões planas.
+== Proposta de Pré-processamento (`E4`)
+Nossa proposta principal — definida *antes* de qualquer teste — combina duas operações clássicas, simples e complementares, aplicadas sempre na mesma ordem sobre os pixels RGB da imagem:
+1. *Filtro Bilateral Leve (limpeza espacial):* reduz o ruído granulado e suaviza os bloquinhos da compressão JPEG usando uma janela compacta (`5×5`). Diferente de um desfoque comum, o filtro bilateral mistura apenas pixels com cores parecidas, mantendo nítidas as bordas dos núcleos celulares. Ele é aplicado *antes* da correção de cor para que o ruído não atrapalhe o cálculo das estatísticas cromáticas.
+2. *Normalização de Cor Reinhard `tissue-aware` (padronização de cor):* converte a imagem para o espaço de cor CIELAB (que separa luminosidade das tonalidades de cor) e traz sua coloração para um padrão de referência aprendido *somente no treino*:
+   - *Referência robusta:* em vez de usar uma única foto, sorteamos 200 imagens do treino (`seed=42`), ignoramos automaticamente imagens quase todas brancas (mais de 85% de pixels claros, checando *apenas os pixels*) e tiramos a *mediana* de brilho e cor;
+   - *Proteção de fundo e limite de ganho:* se uma imagem nova tiver 85% ou mais de pixels claros, ela é mantida intacta para não pintar vidro vazio de roxo. Nas demais, o ajuste de contraste é limitado ao intervalo de `0,5×` a `2,0×`, evitando amplificar ruído em áreas lisas.
 
 #figure(
   image("../outputs/figures/pdi_before_after_comparison.png", width: 80%),
-  caption: [Efeito visual do pré-processamento sobre tiles reais de `train.csv`: o Reinhard ingênuo da Etapa 1 (`E1`) corrompe `BACK` com ruído amplificado e desbota `TUM`/`LYM` por usar `images[0]` (`ADI`), enquanto `E4` preserva `BACK` intacto e padroniza os tecidos preservando núcleos celulares.],
+  caption: [Comparação visual no conjunto de treino: o Reinhard simples da Etapa 1 (`E1`) distorce o fundo branco (`BACK`) e desbota `TUM` e `LYM` por usar uma imagem de gordura como referência; já a proposta (`E4`) mantém `BACK` limpo e padroniza os tecidos preservando os núcleos.],
 )
 
-== Extrator Fixo, Classificador e Matriz de Ablação Controlada
-Para isolar estritamente o efeito do PDI, todos os experimentos (`E0`–`E5`) fixam: `seed=42`, extrator clássico de *129 dimensões* — Histograma HSV (`32×3 = 96`), *Local Binary Pattern* uniforme (`R=3, P=24`, 26 bins), médias/desvios RGB (6) e Entropia de Shannon (1) — seguido de `StandardScaler` + `SVC(kernel="rbf", C=1.0, gamma="scale", class_weight="balanced", probability=True, random_state=42)`. A matriz controlada testa:
-- *`E0`*: Baseline puro (sem PDI);
-- *`E1`*: Baseline reaproveitado da Etapa 1 (`reinhard_naive` ajustado em `images[0]`, sem proteção de fundo nem *clamping*);
-- *`E2`*: Ablação A — apenas `reinhard_tissue_aware`;
-- *`E3`*: Ablação B — apenas `bilateral` leve;
-- *`E4`*: *Proposta principal (A + B)* — `bilateral` + `reinhard_tissue_aware` (mesmas 129 features);
-- *`E4q`* *(extra)*: `E4` + 2 features de qualidade (`white_ratio`, $ln(1 + "var"_"Lap")$, 131 dims) — isola o efeito das features de qualidade;
-- *`E5`* *(extra)*: `bilateral` + `clahe_lab` no canal $L^*$ — compara normalização adaptativa local contra Reinhard.
+== Extrator Fixo, Classificador e Experimentos de Ablação
+Em todos os experimentos mantivemos exatamente a mesma extração de *129 características* por imagem: histograma de cores HSV (96 valores), textura local por *Local Binary Pattern* uniforme (26 valores), média e desvio padrão dos canais RGB (6 valores) e entropia de intensidade (1 valor). Em seguida, aplicamos padronização de escala (`StandardScaler`) e um classificador `SVM` com kernel RBF (`C=1,0`, pesos balanceados e `seed=42`).
 
-== Protocolo Anti-Vazamento, Leitura Cega e Transparência das Perturbações
-Cinco salvaguardas programáticas — verificadas por 10 testes automatizados em `tests/test_pipeline.py` — garantem rigor metodológico: (1) acesso *somente leitura* a `data/pathoshift-crc/`; (2) `load_train_manifest()` recusa qualquer caminho contendo `validation` ou `robustness` e exige `split == "train"`; (3) *Pure-Pixel Pipeline*: `load_inference_manifest()` descarta a coluna `label` (o objeto `InferenceRecord` não possui atributo de rótulo), `read_image_rgb()` entrega apenas o array `uint8` sem metadados e todas as funções de PDI/predição aceitam *apenas* `np.ndarray` (validado pelo teste `test_blind_inference_invariance`, que move imagens para pasta plana anônima `anon_*.tif`, remove `label`, gera IDs aleatórios, embaralha linhas e comprova predições *bit a bit idênticas*); (4) *congelamento criptográfico*: `compare-val` roda apenas em `validation.csv` e grava `outputs/freeze_record.json` (hashes SHA-256 de todos os YAMLs e bundles + commit Git `e900374` / `fdd68f8`) *antes* de qualquer leitura de `robustness.csv`; `evaluate-final` recusa executar se qualquer hash divergir; (5) os campos `perturbation`, `parameters` e `seed` servem exclusivamente para gerar os pixels perturbados em memória e são descartados antes do pré-processador (o classificador não sabe qual perturbação foi aplicada).
+Para provar o papel de cada peça, comparamos sete configurações controladas:
+- *`E0` (Baseline puro):* imagem crua, sem nenhum pré-processamento;
+- *`E1` (Baseline da Etapa 1):* Reinhard simples ajustado na primeira imagem do treino, sem proteção de fundo;
+- *`E2` (Ablação A):* apenas a nova normalização Reinhard `tissue-aware`;
+- *`E3` (Ablação B):* apenas o filtro bilateral leve;
+- *`E4` (Proposta principal, A + B):* filtro bilateral seguido de Reinhard `tissue-aware`;
+- *`E4q` (Teste extra de features):* igual à `E4`, adicionando 2 medidas numéricas de qualidade (fração branca e nitidez);
+- *`E5` (Teste extra de cor):* filtro bilateral combinado com equalização local adaptativa (CLAHE) no canal de brilho.
 
-*Nota sobre fórmulas de perturbação:* como o enunciado fornece os nomes, parâmetros e *seeds* sem fixar uma única equação, adotamos implementações determinísticas padrão documentadas em `perturbations.py`: `brightness_contrast` via $"clip"(c dot (I - 127.5) + 127.5 + b dot 255, 0, 255)$; `jpeg` via Pillow RGB `quality=35`; `gaussian_blur` via filtro gaussiano isotrópico $sigma=1.2$; e `gaussian_noise` via ruído aditivo $cal(N)(0, 12^2)$ com `np.random.default_rng(seed)`.
+== Cuidados Contra Vazamento e Garantia de Leitura Cega
+Cinco travas de segurança foram programadas no código e validadas por 10 testes automáticos (`tests/test_pipeline.py`): (1) a pasta do dataset é acessada *somente em modo leitura*; (2) o treino bloqueia automaticamente qualquer arquivo que não seja `train.csv`; (3) *leitura 100% cega*: na inferência, a coluna de rótulo (`label`) é descartada na entrada e todas as funções recebem *apenas a matriz de pixels* — nunca o nome do arquivo, a pasta ou o identificador. Um teste automático (`test_blind_inference_invariance`) copia imagens para uma pasta anônima (`anon_0000.tif`), remove a coluna de rótulos, troca os IDs e embaralha a ordem, comprovando predições *exatamente idênticas*; (4) *congelamento verificável*: rodamos a comparação apenas na validação e salvamos em `outputs/freeze_record.json` as assinaturas digitais (SHA-256) de todos os arquivos de configuração e modelos treinados *antes* de abrir `robustness.csv` — o script final recusa rodar se qualquer arquivo for alterado depois; (5) as informações de perturbação servem apenas para gerar a imagem degradada em memória e são descartadas antes do modelo, que aplica sempre o mesmo processamento para todas as imagens.
+
+Como o enunciado informa os parâmetros das perturbações (ex.: `brightness=0.15;contrast=1.20`, `quality=35`, `sigma=1.2`, `stddev=12`) e as *seeds* sem fixar uma biblioteca única, implementamos versões determinísticas padrão em memória (ajuste linear de contraste e brilho limitado a `0–255`, compressão JPEG via Pillow em RGB, desfoque gaussiano isotrópico e ruído gaussiano aditivo gerado com a *seed* oficial de cada linha).
 
 = Resultados Experimentais, Ablação e Custo Computacional
 
-Todas as métricas oficiais foram computadas pelo avaliador oficial da disciplina (`node evaluate_pathoshift_crc.mjs`). A Tabela 1 consolida os 7 experimentos congelados, e as Figuras 4 e 5 detalham a queda $Delta "F1-macro"$ e o comportamento em cada perturbação.
+Todas as métricas abaixo foram calculadas pelo avaliador oficial da disciplina (`node evaluate_pathoshift_crc.mjs`). A Tabela 1 resume o desempenho dos sete experimentos congelados e as Figuras 4 e 5 mostram a queda de F1-macro e o comportamento em cada tipo de perturbação.
 
 #figure(
   table(
@@ -134,52 +141,52 @@ Todas as métricas oficiais foram computadas pelo avaliador oficial da disciplin
     stroke: 0.4pt + luma(180),
     fill: (_, row) => if row == 0 { rgb("#1a365d") } else if row == 5 { rgb("#e6fffa") } else if calc.odd(row) { rgb("#f7fafc") } else { white },
     table.header(
-      text(fill: white, weight: "bold")[Exp.],
+      text(fill: white, weight: "bold")[Experimento],
       text(fill: white, weight: "bold")[Val F1],
       text(fill: white, weight: "bold")[Rob Acc],
       text(fill: white, weight: "bold")[Rob F1],
-      text(fill: white, weight: "bold")[$Delta$F1],
-      text(fill: white, weight: "bold")[B/C],
+      text(fill: white, weight: "bold")[Queda F1],
+      text(fill: white, weight: "bold")[Brilho],
       text(fill: white, weight: "bold")[Blur],
-      text(fill: white, weight: "bold")[Noise],
+      text(fill: white, weight: "bold")[Ruído],
       text(fill: white, weight: "bold")[JPEG],
-      text(fill: white, weight: "bold")[Inf. Rob],
+      text(fill: white, weight: "bold")[Tempo],
     ),
-    [`E0`: Raw (Baseline)], [0,9353], [0,5573], [0,5648], [+0,3705], [0,2459], [0,6338], [0,3597], [0,8539], [97,9 s],
-    [`E1`: Reinh. Ingênuo], [0,9188], [0,6644], [0,6636], [+0,2552], [0,5839], [0,7526], [0,4779], [0,7831], [151,2 s],
-    [`E2`: Reinh. Tissue], [0,9139], [0,6982], [0,6926], [+0,2213], [0,6000], [0,7054], [0,5290], [0,8645], [129,3 s],
-    [`E3`: Bilateral], [0,9347], [0,6436], [0,6727], [+0,2620], [0,1259], [0,7864], [0,7874], [0,8063], [106,9 s],
-    [*`E4`: Proposta A+B*], [*0,9259*], [*0,8120*], [*0,8123*], [*+0,1136*], [*0,6807*], [*0,8383*], [*0,7979*], [*0,9117*], [*142,5 s*],
-    [`E4q`: E4 + Qualidade], [0,9286], [0,8116], [0,8117], [+0,1168], [0,6807], [0,8351], [0,7980], [0,9152], [160,6 s],
-    [`E5`: Bilat. + CLAHE], [0,9339], [0,8093], [0,8066], [+0,1273], [0,7195], [0,7911], [0,7854], [0,8988], [205,5 s],
+    [`E0`: Sem PDI (Baseline)], [0,9353], [0,5573], [0,5648], [0,3705], [0,2459], [0,6338], [0,3597], [0,8539], [97,9 s],
+    [`E1`: Reinhard Etapa 1], [0,9188], [0,6644], [0,6636], [0,2552], [0,5839], [0,7526], [0,4779], [0,7831], [151,2 s],
+    [`E2`: Reinhard Tissue], [0,9139], [0,6982], [0,6926], [0,2213], [0,6000], [0,7054], [0,5290], [0,8645], [129,3 s],
+    [`E3`: Filtro Bilateral], [0,9347], [0,6436], [0,6727], [0,2620], [0,1259], [0,7864], [0,7874], [0,8063], [106,9 s],
+    [*`E4`: Proposta (A+B)*], [*0,9259*], [*0,8120*], [*0,8123*], [*0,1136*], [*0,6807*], [*0,8383*], [*0,7979*], [*0,9117*], [*142,5 s*],
+    [`E4q`: E4 + Qualidade], [0,9286], [0,8116], [0,8117], [0,1168], [0,6807], [0,8351], [0,7980], [0,9152], [160,6 s],
+    [`E5`: Bilateral + CLAHE], [0,9339], [0,8093], [0,8066], [0,1273], [0,7195], [0,7911], [0,7854], [0,8988], [205,5 s],
   ),
-  caption: [Resultados oficiais da ablação controlada (`evaluate_pathoshift_crc.mjs`). Validação e Robustez possuem 2.250 amostras cada. `B/C` = `brightness_contrast`; `Inf. Rob` = tempo total de inferência CPU-only em `robustness.csv`.],
+  caption: [Desempenho oficial dos 7 experimentos congelados (`evaluate_pathoshift_crc.mjs`). Queda F1 = Val F1 menos Rob F1 (menor é melhor). Tempo = inferência completa das 2.250 imagens de robustez em CPU.],
 )
 
-*Principais achados quantitativos:*
-- *Colapso do baseline (`E0`):* embora alcance 0,9353 na validação limpa, `E0` desaba para *0,5648* sob perturbação ($Delta "F1" = +0,3705$, queda relativa de 39,6%), falhando severamente em `brightness_contrast` (0,2459) e `gaussian_noise` (0,3597).
-- *Efeito real da correção da Etapa 1 (`E2` vs. `E1`):* corrigir a referência por mediana e proteger o fundo eleva o F1-macro em robustez de 0,6636 (`E1`) para 0,6926 (`E2`) e corrige o prejuízo em JPEG (`0,7831` $->$ `0,8645`).
-- *Sinergia super-aditiva da Proposta `E4` (A + B):* isoladamente, `E2` (Reinhard *tissue-aware*) recupera cor/brilho (`0,6000`) mas sofre com ruído (`0,5290`), enquanto `E3` (bilateral) recupera ruído (`0,7874`) e desfoque (`0,7864`) mas colapsa em brilho/contraste (`0,1259`). Combinados em `E4`, *superam ambos os componentes isolados em todas as 4 perturbações*, atingindo *0,8123* de F1-macro (*+24,75 pp* sobre `E0` e *+14,87 pp* sobre `E1`) e reduzindo $Delta "F1-macro"$ em *69,3%* (`+0,3705` $->$ `+0,1136`), com custo de apenas `-0,94 pp` na validação limpa.
-- *Ablações extras (`E4q` e `E5`):* adicionar `white_ratio` e foco (`E4q`) elevou levemente a validação limpa (`+0,27 pp`), sem ganho em robustez (`0,8117`). Já `E5` (CLAHE + Bilateral) superou `E4` apenas em brilho/contraste (`0,7195` vs. `0,6807`), mas ficou atrás em F1-macro geral (`0,8066`), $Delta "F1"$ (`+0,1273`), desfoque, ruído, JPEG e foi *44% mais lento* (`205,5 s` vs. `142,5 s`).
+*O que os resultados demonstram claramente:*
+- *Fragilidade do baseline (`E0`):* sem pré-processamento, o modelo vai muito bem na validação limpa (`0,9353`), mas despenca para *0,5648* sob perturbações (queda de 39,6%), sofrendo muito em brilho/contraste (`0,2459`) e ruído (`0,3597`).
+- *Correção real da Etapa 1 (`E2` vs. `E1`):* apenas trocar o Reinhard antigo pela versão `tissue-aware` já eleva o F1 em robustez de `0,6636` para `0,6926` e corrige a piora que `E1` causava em JPEG (`0,7831` para `0,8645`).
+- *Por que combinar os dois funciona tão bem (`E4`):* isoladamente, o Reinhard (`E2`) corrige brilho/contraste (`0,6000`) mas sofre com ruído (`0,5290`), enquanto o bilateral (`E3`) resolve muito bem ruído (`0,7874`) e desfoque (`0,7864`), mas falha em brilho/contraste (`0,1259`). Juntos em `E4`, eles *superam ambas as partes isoladas em todos os 4 tipos de perturbação*, atingindo *0,8123* de F1-macro (*+24,75 pontos percentuais* acima do baseline e *+14,87 pp* acima da Etapa 1) e reduzindo a queda de F1 em *69,3%*, com uma diferença mínima de apenas `0,94 pp` na validação limpa.
+- *Comparações extras (`E4q` e `E5`):* adicionar medidas de qualidade (`E4q`) não trouxe ganho em robustez (`0,8117`). O CLAHE (`E5`) se saiu um pouco melhor só em brilho/contraste (`0,7195`), mas perdeu no resultado geral (`0,8066`), em desfoque, ruído e JPEG, além de ser *44% mais lento*.
 
 #grid(
   columns: (1.15fr, 1fr),
   gutter: 8pt,
   figure(
     image("../outputs/figures/ablation_val_vs_robustness.png", width: 100%),
-    caption: [Comparação de F1-macro (Validação vs. Robustez) e queda $Delta "F1-macro"$ nos 7 experimentos congelados.],
+    caption: [F1-macro na validação limpa vs. robustez (esquerda) e queda de desempenho em cada experimento (direita).],
   ),
   figure(
     image("../outputs/figures/robustness_by_perturbation.png", width: 100%),
-    caption: [Desempenho desagregado por perturbação, evidenciando a sinergia complementar entre Bilateral e Reinhard *tissue-aware*.],
+    caption: [F1-macro separado por tipo de perturbação, destacando a complementaridade entre Bilateral e Reinhard `tissue-aware`.],
   ),
 )
 
-*Custo computacional e hardware:* toda a execução ocorreu *100% em CPU-only* (ARM64 8 núcleos, 11,18 GiB RAM, *sem GPU*). Para `E4`, o treino do SVM levou $approx$ 16 s (extração de 9.000 imagens em streaming; pico de RAM $< 400$ MB), a inferência levou *139,1 s* (validação) e *142,5 s* (robustez) — mais de *4× abaixo do limite de 600 s* — e o bundle `e4_proposal_full.joblib` ocupa apenas *1,62 MiB* ($<< 500$ MiB).
+*Custo computacional e hardware:* todo o trabalho rodou *sem GPU* (CPU ARM64 de 8 núcleos, 11,18 GiB de RAM). Na proposta `E4`, o ajuste do SVM durou cerca de 16 segundos, a inferência levou *139,1 s* na validação e *142,5 s* na robustez (mais de *4 vezes abaixo do limite de 10 minutos*), e o modelo completo salvo em arquivo ocupa apenas *1,62 MiB* (muito abaixo do teto de 500 MiB).
 
 = Análise de Erros, Exemplos Visuais e Interpretação Qualitativa
 
-Em `robustness.csv`, `E4` obteve *622 casos recuperados* (em que `E0` errava e `E4` passou a acertar) contra apenas *49 regressões* (saldo líquido de *+573 acertos* em 2.250 imagens). Todas as 9 classes melhoraram em robustez entre *+11,0 pp* e *+31,2 pp* (Tabela 2), com destaque para `LYM` (`0,9577`, queda mínima de `0,0163`), `DEB` (`+31,22 pp`) e `TUM` (`0,5445` $->$ `0,8291`, `+28,46 pp`).
+Na avaliação de robustez, nossa proposta `E4` *recuperou 622 imagens* que o baseline `E0` classificava errado, regredindo em apenas 49 (um saldo líquido de *+573 acertos* em 2.250 imagens). Todas as 9 classes tiveram ganho consistente entre *+11,0* e *+31,2 pontos percentuais* (Tabela 2), com destaque para linfócitos (`LYM`: F1 de `0,9577`, queda quase nula), debris (`+31,2 pp`) e tumor (`TUM`: subiu de `0,5445` para `0,8291`).
 
 #grid(
   columns: (0.95fr, 1.05fr),
@@ -207,46 +214,46 @@ Em `robustness.csv`, `E4` obteve *622 casos recuperados* (em que `E0` errava e `
       [`STR`], [0,8780], [0,7904], [0,5566], [+0,2338],
       [`TUM`], [0,8941], [0,8291], [0,5445], [+0,2846],
     ),
-    caption: [F1 por classe (`E4` vs. `E0`). Todas as 9 classes ganham robustez substancial com `E4`.],
+    caption: [F1 por classe (`E4` vs. `E0`). Todas as 9 classes evoluíram expressivamente em robustez.],
   ),
   figure(
     image("../outputs/figures/cm_robustness_proposal.png", width: 92%),
-    caption: [Matriz de confusão normalizada de `E4` em `robustness.csv`. Principal erro residual: `ADI` $->$ `BACK` (43%).],
+    caption: [Matriz de confusão da proposta `E4` em robustez. O principal erro restante é `ADI` previsto como `BACK` (43%).],
   ),
 )
 
-A análise da matriz de confusão (Figura 6) e dos *423 erros totais* de `E4` em robustez (confiança média nos erros de `0,710`; 135 erros com confiança $>= 80\%$ e 58 acima de $90\%$) revela *três mecanismos claros de falha*:
-1. *`ADI` confundido com `BACK` (43% dos tiles de `ADI`):* é o maior erro residual do sistema. Como visto na EDA, `ADI` já possui em média 84,9% de fundo branco; sob `brightness_contrast` (`+0,15` brilho, `1,20×` contraste), suas membranas lipídicas delgadas sofrem saturação próxima a 255, elevando `white_ratio` acima de 85% e fazendo o tile escapar da normalização e parecer vidro vazio (`BACK`).
-2. *`TUM` confundido com `NORM` (15%) e `NORM` com `MUC` (9%):* ambos são epitélios glandulares de cólon; sob `gaussian_blur`, a perda de nitidez cromatínica aproxima o padrão textural (LBP) de glândulas tumorais ao da mucosa normal (que contém células caliciformes produtoras de muco, explicando o erro `NORM` $->$ `MUC` na Figura 7).
-3. *`MUS` confundido com `STR` (11%):* músculo liso e estroma compartilham coloração fortemente eosinofílica (rosa) e textura fibrosa alongada; sob compressão JPEG (`quality=35`), a perda de microtextura direcional dificulta separá-los por LBP local (Figura 7).
+Examinando os *423 erros* restantes da proposta `E4` na robustez (entre os quais 135 ocorreram com confiança acima de 80% e 58 acima de 90%), identificamos *três causas visuais bem definidas*:
+1. *Gordura (`ADI`) confundida com fundo (`BACK`) em 43% dos casos:* como o tecido adiposo já tem cerca de 85% de área branca, quando a imagem recebe aumento forte de brilho e contraste, suas paredes rosadas muito finas ficam quase totalmente brancas. O recorte passa do limite de 85% de pixels claros e fica muito parecido com vidro vazio (`BACK`, que acertou 98%).
+2. *Tumor (`TUM`) confundido com mucosa normal (`NORM`) em 15%, e `NORM` com muco (`MUC`) em 9%:* os dois primeiros são tecidos glandulares muito próximos; quando a imagem está desfocada, a textura dos núcleos fica borrada e o modelo perde o detalhe que separa glândulas normais (ricas em muco) de glândulas tumorais.
+3. *Músculo (`MUS`) confundido com estroma (`STR`) em 11%:* ambos têm cor rosa intensa e aspecto fibroso; sob compressão JPEG forte, os blocos apagam a textura fina das fibras musculares (exemplos na Figura 7).
 
 #grid(
   columns: (1.2fr, 0.95fr),
   gutter: 8pt,
   figure(
     image("../outputs/figures/gallery_success_and_errors_robustness.png", width: 100%),
-    caption: [Galeria de *acertos* (topo, 100% conf.) e *falhas* de alta confiança (base) de `E4` em `robustness.csv`.],
+    caption: [Exemplos reais em robustez: *acertos* de alta confiança (linha superior) e *falhas* de alta confiança (linha inferior).],
   ),
   figure(
     image("../outputs/figures/robustness_visual_comparison.png", width: 92%),
-    caption: [Casos recuperados nas 4 perturbações (`TUM`, `MUS`, `LYM`, `DEB`): `E0` falha em todos; `E4` recupera todos.],
+    caption: [Quatro casos recuperados (`TUM`, `MUS`, `LYM`, `DEB`): o baseline `E0` erra todos e a proposta `E4` recupera os quatro.],
   ),
 )
 
-= Limitações, Mudança de Domínio e Aspectos Éticos/Clínicos
+= Limitações, Mudança de Domínio e Cuidados Éticos e Clínicos
 
-- *Validação por tile vs. paciente:* sem ID de paciente no dataset público, o desempenho pode estar superestimado em relação a pacientes inéditos (potencial correlação entre tiles da mesma lâmina).
-- *Perturbações sintéticas vs. mundo real:* as 4 perturbações simulam degradações importantes, mas não esgotam variações reais entre laboratórios (cortes dobrados, artefatos de caneta, corantes H&E extremos ou mudanças de ampliação).
-- *Sensibilidade residual em `ADI`:* o limiar fixo `white_ratio >= 0,85` protegeu perfeitamente `BACK` (recall `0,98`), mas prejudicou `ADI` sob clareamento extremo. Como trabalho futuro, um limiar combinado com saturação/gradiente de borda (mantendo leitura puramente por pixels) pode separar membranas adiposas de vidro vazio sem vazamento.
-- *Ausência de contexto multi-escala (WSI) e uso não-clínico:* descritores clássicos sobre tiles isolados (`224×224`) não capturam arquitetura tecidual macroscópica. Este sistema tem finalidade *estritamente acadêmica/experimental*, não constitui dispositivo médico e não deve ser utilizado para decisões diagnósticas reais sem validação clínica prospectiva e supervisão de patologistas. Todos os dados utilizados são públicos e anonimizados.
+- *Divisão por recorte, não por paciente:* como o conjunto público não identifica os pacientes, recortes de uma mesma lâmina podem aparecer tanto no treino quanto na validação. O resultado deve ser visto como desempenho em benchmark acadêmico, e não como garantia em novos pacientes.
+- *Perturbações controladas vs. rotina hospitalar:* as quatro perturbações cobrem falhas comuns, mas laboratórios reais enfrentam ainda dobras no tecido, marcas de caneta, corantes muito distintos e diferentes ampliações ópticas.
+- *Sensibilidade restante em `ADI`:* o corte fixo de 85% de área branca protegeu muito bem `BACK`, mas prejudicou `ADI` sob clareamento forte. Como melhoria futura (sem alterar o modelo congelado), combinar área branca com detecção de bordas finas (ainda olhando só os pixels) ajudaria a distinguir gordura de vidro vazio.
+- *Uso estritamente acadêmico:* recortes isolados de `224×224` não mostram o contexto global da lâmina inteira. Este software *não é um dispositivo médico* e não pode ser usado para diagnóstico clínico real. Todos os dados empregados são públicos e anonimizados.
 
 = Engenharia Assistida por IA (`AI-Assisted Engineering`)
 
-Ferramentas de IA generativa foram empregadas como apoio de engenharia sob supervisão e validação técnica direta, especificamente em: (i) auditoria estática do repositório da Etapa 1 e identificação do vazamento em `evaluation_results.json` e do bug de `images[0]`/`Hue`; (ii) estruturação da suíte automatizada de testes de cegueira (`test_blind_inference_invariance`) e do mecanismo criptográfico `freeze_record.json`; (iii) refatoração dos scripts de visualização e revisão estrutural deste relatório. *Controles estritos adotados:* nenhuma imagem do dataset ou dado de teste foi enviada a APIs ou serviços externos; todos os treinamentos, inferências, testes e métricas foram executados *100% localmente em CPU*, com validação independente pelo script oficial `evaluate_pathoshift_crc.mjs`, e todas as decisões de modelagem foram congeladas antes da leitura de `robustness.csv`.
+Ferramentas de inteligência artificial foram utilizadas como apoio técnico ao grupo, sob supervisão e validação direta, nas seguintes atividades: auditoria do código da Etapa 1 (onde foram encontrados o vazamento antigo e os bugs de referência de cor e do canal Hue), estruturação dos testes automatizados de leitura cega e de congelamento por assinatura SHA-256, organização dos gráficos e revisão de clareza deste relatório. *Nenhuma imagem do dataset foi enviada a serviços externos:* todo o treinamento, inferência, testes e validação com o script oficial `evaluate_pathoshift_crc.mjs` foram executados localmente em CPU, com modelos congelados antes do teste de robustez.
 
 = Conclusão
 
-A investigação responde *afirmativamente* à Pergunta de Investigação: em um classificador clássico fixo (`HSV + LBP + Estatísticas + SVM RBF`), a combinação de filtragem bilateral leve com normalização Reinhard *tissue-aware* (`E4`) produziu sinergia super-aditiva em todas as 4 perturbações, elevando o F1-macro em robustez de *0,5648* (`E0`) e *0,6636* (`E1`) para *0,8123* e reduzindo a queda $Delta "F1-macro"$ em *69,3%* (`+0,3705` $->$ `+0,1136`), com inferência CPU-only em *142,5 s* e bundle de *1,62 MiB*. A análise qualitativa demonstrou que o ganho é consistente nas 9 classes (+11 a +31 pp), ao mesmo tempo em que expôs com transparência a fragilidade residual de `ADI` sob clareamento intenso como direção clara de melhoria futura.
+Os experimentos respondem *sim* à nossa Pergunta de Investigação: mantendo o classificador clássico fixo (`HSV + LBP + Estatísticas + SVM RBF`), combinar um filtro bilateral leve com a normalização de cor Reinhard `tissue-aware` (`E4`) produziu ganhos expressivos em *todas as 4 perturbações* e em *todas as 9 classes*, elevando o F1-macro em robustez de *0,5648* (`E0`) e *0,6636* (`E1`) para *0,8123* e reduzindo a queda de desempenho em *69,3%*, com inferência rápida em CPU (*142,5 s*) e modelo compacto (*1,62 MiB*). Ao mesmo tempo, a análise de erros apontou com clareza a confusão residual entre gordura clareada e fundo vazio como principal oportunidade de evolução futura.
 
 #pagebreak()
 
@@ -277,7 +284,7 @@ A investigação responde *afirmativamente* à Pergunta de Investigação: em um
 - Seed global fixada: `42` (`PYTHONHASHSEED`, `random`, `numpy`, `SVC`).
 
 *A.2 Registro Criptográfico de Congelamento (`outputs/freeze_record.json`):*
-Gerado em `2026-12-04T21:46:54` no commit Git `e900374f` (e commitado em `fdd68f8` antes de qualquer leitura de `robustness.csv`):
+Gerado em `2026-12-04T21:46:54` no commit Git `e900374f` (e registrado no commit `fdd68f8` antes de qualquer leitura de `robustness.csv`):
 
 #table(
   columns: (auto, auto, auto, auto, auto, auto),
