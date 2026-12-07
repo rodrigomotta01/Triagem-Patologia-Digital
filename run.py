@@ -21,8 +21,16 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
-_CANDIDATE_DATA_DIRS = (ROOT / "data" / "pathoshift-crc", ROOT / "data" / "PathoShift-CRC-kit")
-DATA_DIR = next((p for p in _CANDIDATE_DATA_DIRS if (p / "manifests").exists()), _CANDIDATE_DATA_DIRS[0])
+_CANDIDATE_DATA_DIRS = (
+    ROOT / "data" / "pathoshift-crc",
+    ROOT / "data" / "pathoshift-crc" / "PathoShift-CRC-images",
+    ROOT / "data" / "PathoShift-CRC-kit" / "PathoShift-CRC-images",
+    ROOT / "data" / "PathoShift-CRC-kit",
+)
+DATA_DIR = next(
+    (p for p in _CANDIDATE_DATA_DIRS if (p / "manifests").exists() and (p / "NCT-CRC-HE-100K-NONORM").exists()),
+    next((p for p in _CANDIDATE_DATA_DIRS if (p / "manifests").exists()), _CANDIDATE_DATA_DIRS[0]),
+)
 EVAL_JS = DATA_DIR / "evaluate_pathoshift_crc.mjs"
 BUNDLE_E4 = ROOT / "models" / "e4_proposal_full.joblib"
 OUT_DIR = ROOT / "outputs"

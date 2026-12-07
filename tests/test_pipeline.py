@@ -22,6 +22,7 @@ from pathoshift.data.loader import (
     load_inference_manifest,
     load_train_manifest,
     read_image_rgb,
+    resolve_dataset_dir,
     validate_official_package,
 )
 from pathoshift.data.perturbations import apply_deterministic_perturbation, parse_parameters
@@ -214,7 +215,7 @@ def run_all_tests() -> None:
         assert len(rob_preds) == 36
         assert all(r["image_id"].startswith("robust_") for r in rob_preds)
 
-        official_eval = REPO_ROOT / "data" / "pathoshift-crc" / "evaluate_pathoshift_crc.mjs"
+        official_eval = resolve_dataset_dir(REPO_ROOT / "data" / "pathoshift-crc") / "evaluate_pathoshift_crc.mjs"
         if official_eval.exists() and shutil.which("node"):
             m_val = run_official_evaluator(official_eval, val_csv, pred_normal_csv, out_dir / "eval_val.json")
             m_rob = run_official_evaluator(official_eval, rob_csv, pred_rob_csv, out_dir / "eval_rob.json")

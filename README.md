@@ -47,6 +47,7 @@ Resultados oficiais validados via `node evaluate_pathoshift_crc.mjs` (**seed = `
 ```bash
 python run.py resultados   # Tabela oficial completa (E0..E5 e ΔF1) [~0,5 s]
 python run.py avaliar      # Executa o avaliador oficial Node.js nos 2 CSVs [~1 s]
+python run.py info         # Exibe arquitetura, hardware e guardrails [~0,5 s]
 python run.py testar       # 10 testes (anti-vazamento + leitura 100% cega) [~15 s]
 python run.py checar       # Auditoria somente leitura do dataset oficial [~1 s]
 python run.py prever       # Inferência cega completa (val + rob) + avaliação [~4,5 min]
@@ -75,50 +76,31 @@ python tests/test_pipeline.py
 ### Reproduzir Inferência Cega com o Modelo Congelado (CPU-only, ~2,3 min/manifesto)
 
 ```bash
-python -m pathoshift infer \
-  --bundle ./models/e4_proposal_full.joblib \
-  --manifest ./data/pathoshift-crc/manifests/validation.csv \
-  --dataset-dir ./data/pathoshift-crc \
-  --output ./outputs/predictions_validation.csv
+python -m pathoshift infer --bundle ./models/e4_proposal_full.joblib --manifest ./data/pathoshift-crc/manifests/validation.csv --dataset-dir ./data/pathoshift-crc --output ./outputs/predictions_validation.csv
 
-python -m pathoshift infer \
-  --bundle ./models/e4_proposal_full.joblib \
-  --manifest ./data/pathoshift-crc/manifests/robustness.csv \
-  --dataset-dir ./data/pathoshift-crc \
-  --output ./outputs/predictions_robustness.csv \
-  --robustness
+python -m pathoshift infer --bundle ./models/e4_proposal_full.joblib --manifest ./data/pathoshift-crc/manifests/robustness.csv --dataset-dir ./data/pathoshift-crc --output ./outputs/predictions_robustness.csv --robustness
 ```
 
 ### Validar Métricas com o Avaliador Oficial da Disciplina
 
 ```bash
-node ./data/pathoshift-crc/evaluate_pathoshift_crc.mjs \
-  --manifest ./data/pathoshift-crc/manifests/validation.csv \
-  --predictions ./outputs/predictions_validation.csv \
-  --output ./outputs/official_metrics_validation.json
+node ./data/pathoshift-crc/evaluate_pathoshift_crc.mjs --manifest ./data/pathoshift-crc/manifests/validation.csv --predictions ./outputs/predictions_validation.csv --output ./outputs/official_metrics_validation.json
 
-node ./data/pathoshift-crc/evaluate_pathoshift_crc.mjs \
-  --manifest ./data/pathoshift-crc/manifests/robustness.csv \
-  --predictions ./outputs/predictions_robustness.csv \
-  --output ./outputs/official_metrics_robustness.json
+node ./data/pathoshift-crc/evaluate_pathoshift_crc.mjs --manifest ./data/pathoshift-crc/manifests/robustness.csv --predictions ./outputs/predictions_robustness.csv --output ./outputs/official_metrics_robustness.json
 ```
 
-### Reexecutar Toda a Ablação do Zero (Treino -> Congelamento -> Robustez)
+### Treinar Todos os Modelos do Zero e Reexecutar a Ablação (Treino -> Congelamento -> Robustez)
+
+Os comandos abaixo **treinam do zero todos os 7 modelos (`E0`, `E1`, `E2`, `E3`, `E4`, `E4q` e `E5`)** exclusivamente em `train.csv`, salvam os arquivos `.joblib` prontos para inferência em `models/`, congelam os hashes em `outputs/freeze_record.json` e executam a avaliação final em `robustness.csv` (atualizando `outputs/final_evaluation_summary.json` para `python run.py resultados`):
 
 ```bash
 # 1. EDA somente sobre manifests/train.csv
 python scripts/generate_eda.py --dataset-dir ./data/pathoshift-crc --output-dir ./outputs
 
-# 2. Comparação exclusiva em validation.csv + gravação de outputs/freeze_record.json
-python -m pathoshift compare-val \
-  --configs configs/e0_baseline_raw.yaml configs/e1_etapa1_reinhard_naive.yaml \
-            configs/e2_ablation_reinhard_tissue.yaml configs/e3_ablation_bilateral.yaml \
-            configs/e4_proposal_full.yaml configs/e4q_proposal_quality.yaml \
-            configs/e5_ablation_clahe_lab.yaml \
-  --baseline e0_baseline_raw --proposal e4_proposal_full \
-  --dataset-dir ./data/pathoshift-crc --output-dir ./outputs
+# 2. Treina todos os 7 modelos (salva models/*.joblib), valida em validation.csv e gera outputs/freeze_record.json
+python -m pathoshift compare-val --configs configs/e0_baseline_raw.yaml configs/e1_etapa1_reinhard_naive.yaml configs/e2_ablation_reinhard_tissue.yaml configs/e3_ablation_bilateral.yaml configs/e4_proposal_full.yaml configs/e4q_proposal_quality.yaml configs/e5_ablation_clahe_lab.yaml --baseline e0_baseline_raw --proposal e4_proposal_full --dataset-dir ./data/pathoshift-crc --output-dir ./outputs
 
-# 3. Avaliação final pós-congelamento (valida hashes SHA-256 antes de ler robustness.csv)
+# 3. Avaliação final pós-congelamento em robustness.csv (valida hashes SHA-256, gera CSVs finais e gráficos)
 python -m pathoshift evaluate-final --frozen ./outputs/freeze_record.json --dataset-dir ./data/pathoshift-crc
 ```
 

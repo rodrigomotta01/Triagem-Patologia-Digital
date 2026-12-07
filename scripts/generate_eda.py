@@ -19,7 +19,7 @@ import matplotlib.pyplot as plt
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
 from pathoshift.config import OFFICIAL_CLASSES, PreprocessConfig
-from pathoshift.data.loader import load_train_manifest, read_image_rgb
+from pathoshift.data.loader import load_train_manifest, read_image_rgb, resolve_dataset_dir
 from pathoshift.preprocessing.filters import ImagePreprocessor
 from pathoshift.preprocessing.quality import assess_focus, detect_background, estimate_noise_level
 
@@ -31,7 +31,7 @@ def main() -> None:
     parser.add_argument("--samples-per-class", type=int, default=150, help="Amostras por classe para estatísticas EDA")
     args = parser.parse_args()
 
-    ds_dir = Path(args.dataset_dir)
+    ds_dir = resolve_dataset_dir(args.dataset_dir)
     out_dir = Path(args.output_dir)
     fig_dir = out_dir / "figures"
     fig_dir.mkdir(parents=True, exist_ok=True)

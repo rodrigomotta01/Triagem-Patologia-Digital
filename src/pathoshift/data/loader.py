@@ -96,12 +96,53 @@ def _read_csv_rows(csv_path: Path) -> Tuple[List[str], List[Dict[str, str]]]:
     return headers, rows
 
 
+def resolve_dataset_dir(dataset_dir: Union[str, Path]) -> Path:
+    """
+    Resolve automaticamente a pasta raiz efetiva do pacote PathoShift-CRC
+    (contendo `manifests/` e `NCT-CRC-HE-100K-NONORM/`), aceitando tanto
+    `data/pathoshift-crc` quanto `data/PathoShift-CRC-kit` (incluindo o subdiretório
+    `PathoShift-CRC-images/` extraído do kit oficial).
+    """
+    p = Path(dataset_dir)
+
+    def _is_full_root(d: Path) -> bool:
+        return (d / "manifests" / "train.csv").exists() and (d / "NCT-CRC-HE-100K-NONORM").exists()
+
+    if _is_full_root(p):
+        return p
+
+    nested = p / "PathoShift-CRC-images"
+    if _is_full_root(nested):
+        return nested
+
+    if p.exists():
+        return p
+
+    parent = p.parent
+    candidates = [
+        parent / "pathoshift-crc",
+        parent / "pathoshift-crc" / "PathoShift-CRC-images",
+        parent / "PathoShift-CRC-kit" / "PathoShift-CRC-images",
+        parent / "PathoShift-CRC-kit",
+    ]
+    for cand in candidates:
+        if _is_full_root(cand):
+            return cand
+    for cand in candidates:
+        if (cand / "manifests" / "train.csv").exists():
+            return cand
+    return p
+
+
 def _resolve_image_path(dataset_dir: Path, rel_path: str) -> Path:
     """Resolve caminho relativo de imagem de forma portável (Windows/Linux)."""
     norm_rel = rel_path.replace("\\", "/")
     candidate = dataset_dir / norm_rel
     if candidate.exists():
         return candidate
+    nested_candidate = dataset_dir / "PathoShift-CRC-images" / norm_rel
+    if nested_candidate.exists():
+        return nested_candidate
     p_direct = Path(norm_rel)
     if p_direct.is_absolute() and p_direct.exists():
         return p_direct
@@ -318,7 +359,7 @@ def validate_official_package(
     """
     Auditoria somente leitura da integridade do pacote oficial PathoShift-CRC.
     """
-    root = Path(dataset_dir)
+    root = resolve_dataset_dir(dataset_dir)
     manifests_dir = root / "manifests"
 
     required_files = [

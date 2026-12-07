@@ -17,6 +17,7 @@ import sys
 import zipfile
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+from pathoshift.data.loader import resolve_dataset_dir
 
 MAX_BYTES = 500 * 1024 * 1024  # 500 MiB
 
@@ -33,7 +34,7 @@ def main() -> None:
     args = parser.parse_args()
 
     repo = Path(args.repo_dir).resolve()
-    ds_dir = Path(args.dataset_dir).resolve()
+    ds_dir = resolve_dataset_dir(args.dataset_dir).resolve()
     out_zip = Path(args.output_zip).resolve()
 
     # 1. Verificação de arquivos obrigatórios

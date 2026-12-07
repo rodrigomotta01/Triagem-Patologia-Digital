@@ -37,6 +37,7 @@ from pathoshift.data.loader import (
     load_pixel_array_for_record,
     load_train_manifest,
     read_image_rgb,
+    resolve_dataset_dir,
     validate_official_package,
 )
 from pathoshift.evaluation.error_analysis import (
@@ -164,7 +165,7 @@ def run_training(
     set_seed(cfg.seed)
     timer = ExecutionTimer()
 
-    dataset_dir = Path(dataset_dir_override or cfg.data.dataset_dir)
+    dataset_dir = resolve_dataset_dir(dataset_dir_override or cfg.data.dataset_dir)
     train_csv = dataset_dir / cfg.data.train_csv
 
     with timer.measure("1_carregar_manifesto_treino"):
@@ -253,8 +254,14 @@ def run_blind_inference(
     )
 
     t0 = time.perf_counter()
+    resolved_ds_dir = resolve_dataset_dir(dataset_dir)
+    manifest_path = Path(manifest_csv)
+    if not manifest_path.exists():
+        cand_manifest = resolved_ds_dir / "manifests" / manifest_path.name
+        if cand_manifest.exists():
+            manifest_path = cand_manifest
     records: List[InferenceRecord] = load_inference_manifest(
-        manifest_csv, dataset_dir, robustness=robustness
+        manifest_path, resolved_ds_dir, robustness=robustness
     )
     apply_pert = any(r.perturbation is not None for r in records)
 
@@ -413,7 +420,7 @@ def cmd_compare_val(args: argparse.Namespace) -> None:
     for cfg_path_str in args.configs:
         cfg_path = Path(cfg_path_str)
         cfg = ExperimentConfig.load(cfg_path)
-        ds_dir = Path(args.dataset_dir or cfg.data.dataset_dir)
+        ds_dir = resolve_dataset_dir(args.dataset_dir or cfg.data.dataset_dir)
         dataset_dir_ref = ds_dir
 
         bundle_path = Path(cfg.models_dir) / f"{cfg.experiment_name}.joblib"
@@ -604,7 +611,7 @@ def cmd_evaluate_final(args: argparse.Namespace) -> None:
     verify_freeze_record(freeze_record)
     print("[+] Integridade do congelamento verificada (todos os hashes SHA-256 conferem).")
 
-    ds_dir = Path(args.dataset_dir or freeze_record["dataset_dir"])
+    ds_dir = resolve_dataset_dir(args.dataset_dir or freeze_record["dataset_dir"])
     output_dir = Path(args.output_dir)
     ablation_dir = output_dir / "ablation"
     figures_dir = output_dir / "figures"
